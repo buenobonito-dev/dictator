@@ -139,24 +139,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         var tabs = SettingsTab.allCases
         func next() {
             guard let tab = tabs.first else {
-                // el grabador: una cara gritando
-                let meter = LevelMeter()
-                let face = FaceAnimator(meter: meter)
-                face.mode = .recording
-                face.level = 0.8
-                meter.push(0.8)
-                let host = NSHostingView(rootView: Canvas { ctx, size in
-                    face.draw(&ctx, size: size, time: 1.0)
-                }.frame(width: 152, height: 152))
-                host.frame = NSRect(x: 0, y: 0, width: 152, height: 152)
+                // el grabador: fotogramas (quieta, hablando, gritando, transcribiendo ×2)
+                // (modo, voz, tiempo, enfado)
+                let frames: [(FaceAnimator.Mode, Double, Double, Double)] = [
+                    (.still, 0, 0, 0), (.recording, 0.25, 0.3, 0), (.recording, 0.9, 0.3, 0),
+                    (.recording, 0.5, 0.3, 0.45), (.recording, 0.6, 0.55, 0.75), (.recording, 0.9, 0.8, 1),
+                    (.busy, 0, 0.3, 0.6)]
+                let side: CGFloat = 260
+                let strip = HStack(spacing: 0) {
+                    ForEach(0..<frames.count, id: \.self) { i in
+                        Canvas { ctx, size in
+                            let f = FaceAnimator(meter: LevelMeter())
+                            f.mode = frames[i].0
+                            f.level = frames[i].1
+                            f.heat = frames[i].3
+                            f.meter?.push(Float(frames[i].1))
+                            f.draw(&ctx, size: size, time: frames[i].2 / 1.05 * .pi / 5, inset: size.width * 0.23)
+                        }
+                        .frame(width: side, height: side)
+                    }
+                }
+                let host = NSHostingView(rootView: strip)
+                host.frame = NSRect(x: 0, y: 0, width: side * CGFloat(frames.count), height: side)
                 let w = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
                 w.isOpaque = false
                 w.backgroundColor = .clear
                 w.contentView = host
                 w.orderFront(nil)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    save(host, "recorder")
-                    NSApp.terminate(nil)
+                    save(host, "recorder-frames")
+                    let one = NSHostingView(rootView: Canvas { ctx, size in
+                        let f = FaceAnimator(meter: LevelMeter())
+                        f.mode = .recording
+                        f.level = 0.8
+                        f.meter?.push(0.8)
+                        f.draw(&ctx, size: size, time: 0.3)
+                    }.frame(width: side, height: side))
+                    one.frame = NSRect(x: 0, y: 0, width: side, height: side)
+                    w.contentView = one
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        save(one, "recorder")
+                        NSApp.terminate(nil)
+                    }
                 }
                 return
             }

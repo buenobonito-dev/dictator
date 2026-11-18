@@ -24,7 +24,11 @@
 
 Dictador es un clon libre de las apps de dictado tipo *Superwhisper*: mantienes una tecla, hablas y, al soltarla, Whisper transcribe tu voz **en tu propio Mac** y la pega en la app que estés usando (correo, Slack, Notas, tu editor, un chat con una IA…).
 
-Mientras grabas, en la parte inferior de la pantalla aparece la cara del dictador: **el bigote crece con tu voz**.
+Mientras grabas, en la parte inferior de la pantalla aparece la cara del dictador: **el bigote crece con tu voz**. Y si hablas mucho rato seguido, se va poniendo rojo, empieza a sudar y acaba echando humo por las orejas.
+
+<p align="center">
+  <img src="docs/img/recorder-frames.png" width="720" alt="La cara del dictador: quieta, hablando, gritando, sudando, echando humo y transcribiendo">
+</p>
 
 ### Funciones
 
@@ -140,7 +144,7 @@ Cualquier aportación es voluntaria y no desbloquea nada: todas las funciones so
 
 **Dictador** (Spanish for *dictator*, as in "the one who dictates") is a free, open-source, fully local voice dictation app for macOS, in the spirit of *Superwhisper*. Hold a key, speak, release: Whisper transcribes your voice **on your Mac** and pastes the text wherever your cursor is.
 
-While you record, a small grumpy face with a toothbrush moustache floats at the bottom of the screen. **The moustache grows with your voice.**
+While you record, a small grumpy face with a toothbrush moustache floats at the bottom of the screen. **The moustache grows with your voice** — and if you keep talking for a long time, it turns red, starts sweating and eventually steams from the ears.
 
 ### Features
 
