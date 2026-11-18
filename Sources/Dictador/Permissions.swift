@@ -10,17 +10,17 @@ enum Permission: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .microphone: "Micrófono"
-        case .inputMonitoring: "Monitorización de entrada"
-        case .accessibility: "Accesibilidad"
+        case .microphone: L("Micrófono")
+        case .inputMonitoring: L("Monitorización de entrada")
+        case .accessibility: L("Accesibilidad")
         }
     }
 
     var explanation: String {
         switch self {
-        case .microphone: "Para oír tu voz. Solo se abre mientras grabas."
-        case .inputMonitoring: "Para detectar tu tecla de dictado en cualquier app."
-        case .accessibility: "Para pegar el texto (⌘V) donde tengas el cursor. Sin él, el texto queda copiado."
+        case .microphone: L("Para oír tu voz. Solo se abre mientras grabas.")
+        case .inputMonitoring: L("Para detectar tu tecla de dictado en cualquier app.")
+        case .accessibility: L("Para pegar el texto (⌘V) donde tengas el cursor. Sin él, el texto queda copiado.")
         }
     }
 

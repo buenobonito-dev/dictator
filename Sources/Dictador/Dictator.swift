@@ -61,15 +61,15 @@ final class Dictator: ObservableObject {
     var isReady: Bool { modelState == .ready }
 
     var statusText: String {
-        if recording { return "Grabando…" }
-        if busy { return "Transcribiendo…" }
+        if recording { return L("Grabando…") }
+        if busy { return L("Transcribiendo…") }
         switch modelState {
-        case .idle: return "Preparando…"
-        case .downloading(let p): return "Descargando modelo… \(Int(p * 100)) %"
-        case .loading: return "Cargando modelo…"
-        case .failed(let e): return "Error: \(e)"
+        case .idle: return L("Preparando…")
+        case .downloading(let p): return L("Descargando modelo… %d %%", Int(p * 100))
+        case .loading: return L("Cargando modelo…")
+        case .failed(let e): return L("Error: %@", e)
         case .ready:
-            return hotkeyActive ? "Listo · \(settings.value.hotkey.shortLabel)" : "Falta permiso de teclado"
+            return hotkeyActive ? L("Listo · %@", settings.value.hotkey.shortLabel) : L("Falta permiso de teclado")
         }
     }
 
@@ -199,12 +199,12 @@ final class Dictator: ObservableObject {
                 let pasted = Paster.paste(text, restoreClipboard: s.restoreClipboard, pressEnter: s.autoEnter)
                 if !pasted {
                     sound("Glass")
-                    lastMessage = "Texto copiado: pulsa ⌘V (falta el permiso de Accesibilidad)"
+                    lastMessage = L("Texto copiado: pulsa ⌘V (falta el permiso de Accesibilidad)")
                 }
                 history.add(HistoryEntry(text: text, app: app, audioSeconds: (seconds * 100).rounded() / 100,
                                          processSeconds: (Date().timeIntervalSince(t0) * 100).rounded() / 100))
             } catch {
-                lastMessage = "Error al transcribir: \(error.localizedDescription)"
+                lastMessage = L("Error al transcribir: %@", error.localizedDescription)
             }
         }
     }

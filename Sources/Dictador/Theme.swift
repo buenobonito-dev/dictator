@@ -51,8 +51,8 @@ struct Row<Trailing: View>: View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).foregroundStyle(Theme.text)
-                    if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(Theme.muted) }
+                    Text(L(title)).foregroundStyle(Theme.text)
+                    if let detail { Text(L(detail)).font(.system(size: 12)).foregroundStyle(Theme.muted) }
                 }
                 Spacer(minLength: 8)
                 trailing
@@ -68,7 +68,7 @@ struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text.uppercased())
+        Text(L(text).uppercased())
             .font(.system(size: 11, weight: .semibold)).tracking(0.6)
             .foregroundStyle(Theme.muted)
             .padding(.leading, 4).padding(.top, 22).padding(.bottom, 6)
@@ -81,8 +81,8 @@ struct PageHeader: View {
     let subtitle: String
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 22, weight: .bold)).tracking(-0.4)
-            Text(subtitle).foregroundStyle(Theme.muted)
+            Text(L(title)).font(.system(size: 22, weight: .bold)).tracking(-0.4)
+            Text(L(subtitle)).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, 6)
@@ -101,7 +101,7 @@ struct AccentToggleStyle: ToggleStyle {
             .animation(.easeOut(duration: 0.18), value: configuration.isOn)
             .onTapGesture { configuration.isOn.toggle() }
             .accessibilityAddTraits(.isButton)
-            .accessibilityValue(configuration.isOn ? "activado" : "desactivado")
+            .accessibilityValue(configuration.isOn ? L("activado") : L("desactivado"))
     }
 }
 

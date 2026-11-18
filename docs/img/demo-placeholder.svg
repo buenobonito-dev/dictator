@@ -5,5 +5,5 @@
   <ellipse cx="339" cy="160" rx="6" ry="7.5" fill="#18161e"/><ellipse cx="381" cy="160" rx="6" ry="7.5" fill="#18161e"/>
   <path d="M328 140 L350 148 M392 140 L370 148" stroke="#18161e" stroke-width="4.2" stroke-linecap="round"/>
   <rect x="350" y="181" width="20" height="10.6" rx="2" fill="#18161e"/>
-  <text x="360" y="275" text-anchor="middle" font-family="-apple-system, Helvetica, sans-serif" font-size="20" fill="#6e6e73">GIF de demostración (pendiente)</text>
+  <text x="360" y="275" text-anchor="middle" font-family="-apple-system, Helvetica, sans-serif" font-size="20" fill="#6e6e73">Demo GIF — coming soon</text>
 </svg>

@@ -22,16 +22,16 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         statusLine.isEnabled = false
         menu.addItem(statusLine)
         menu.addItem(.separator())
-        let recent = NSMenuItem(title: "Recientes", action: nil, keyEquivalent: "")
+        let recent = NSMenuItem(title: L("Recientes"), action: nil, keyEquivalent: "")
         recent.submenu = recentMenu
         menu.addItem(recent)
-        menu.addItem(entry("Historial…", #selector(showHistory)))
-        menu.addItem(entry("Ajustes…", #selector(showSettings), key: ","))
+        menu.addItem(entry(L("Historial…"), #selector(showHistory)))
+        menu.addItem(entry(L("Ajustes…"), #selector(showSettings), key: ","))
         menu.addItem(.separator())
-        menu.addItem(entry("Acerca de Dictador", #selector(showAbout)))
-        menu.addItem(entry("☕ Invítame a un café", #selector(donate)))
+        menu.addItem(entry(L("Acerca de Dictador"), #selector(showAbout)))
+        menu.addItem(entry("☕ " + L("Invítame a un café"), #selector(donate)))
         menu.addItem(.separator())
-        menu.addItem(entry("Salir de Dictador", #selector(quit), key: "q"))
+        menu.addItem(entry(L("Salir de Dictador"), #selector(quit), key: "q"))
         item.menu = menu
         item.button?.toolTip = "Dictador"
 
@@ -62,7 +62,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         recentMenu.removeAllItems()
         let items = dictator.history.items.prefix(8)
         if items.isEmpty {
-            let e = NSMenuItem(title: "(vacío)", action: nil, keyEquivalent: "")
+            let e = NSMenuItem(title: L("(vacío)"), action: nil, keyEquivalent: "")
             e.isEnabled = false
             recentMenu.addItem(e)
         }
@@ -70,7 +70,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             let label = h.text.count <= 60 ? h.text : String(h.text.prefix(57)) + "…"
             let i = entry(label, #selector(copyRecent(_:)))
             i.representedObject = h.text
-            i.toolTip = "Clic para copiar"
+            i.toolTip = L("Clic para copiar")
             recentMenu.addItem(i)
         }
     }

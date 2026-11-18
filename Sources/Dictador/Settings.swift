@@ -37,11 +37,11 @@ enum Hotkey: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .rightCommand: "⌘ Command derecho"
-        case .rightOption: "⌥ Option derecho"
-        case .leftOption: "⌥ Option izquierdo"
-        case .rightControl: "⌃ Control derecho"
-        case .fn: "fn / 🌐 Globo"
+        case .rightCommand: L("⌘ Command derecho")
+        case .rightOption: L("⌥ Option derecho")
+        case .leftOption: L("⌥ Option izquierdo")
+        case .rightControl: L("⌃ Control derecho")
+        case .fn: L("fn / 🌐 Globo")
         }
     }
 
@@ -98,7 +98,7 @@ struct Settings: Codable, Equatable {
     var hotkey: Hotkey = .rightCommand
     var model: String = WhisperModel.defaultID
     var language: String? = nil
-    var initialPrompt: String = "Hola. Transcripción en español con puntuación correcta."
+    var initialPrompt: String = L("Hola. Transcripción en español con puntuación correcta.")
     var vocabulary: [String] = []
     var replacements: [Replacement] = []
     var restoreClipboard = true

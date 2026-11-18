@@ -16,7 +16,7 @@ DMG="build/Dictador-$VERSION.dmg"
 
 STAGE="$(mktemp -d)"
 cp -R "$APP" "$STAGE/"
-ln -s /Applications "$STAGE/Aplicaciones"
+ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
 hdiutil create -volname "Dictador" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
 rm -rf "$STAGE"

@@ -7,12 +7,12 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .general: "General"
-        case .model: "Modelo e idioma"
-        case .vocabulary: "Vocabulario"
-        case .history: "Historial"
-        case .permissions: "Permisos"
-        case .about: "Acerca de"
+        case .general: L("General")
+        case .model: L("Modelo e idioma")
+        case .vocabulary: L("Vocabulario")
+        case .history: L("Historial")
+        case .permissions: L("Permisos")
+        case .about: L("Acerca de")
         }
     }
 
@@ -210,7 +210,7 @@ struct GeneralPage: View {
                     divider: false) {
                     Toggle("", isOn: Binding(get: { launchAtLogin }, set: { on in
                         do { try LoginItem.set(on) } catch {
-                            dictator.lastMessage = "No se pudo cambiar: \(error.localizedDescription)"
+                            dictator.lastMessage = L("No se pudo cambiar: %@", error.localizedDescription)
                         }
                         launchAtLogin = LoginItem.isEnabled
                     })).toggleStyle(AccentToggleStyle())
@@ -236,9 +236,9 @@ struct HowTo: View {
     let text: String
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let title { Text(title).fontWeight(.bold) }
+            if let title { Text(L(title)).fontWeight(.bold) }
             if let keycap { Keycap(text: keycap) }
-            Text(text).font(.system(size: 12)).foregroundStyle(Theme.muted)
+            Text(L(text)).font(.system(size: 12)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
@@ -266,7 +266,7 @@ struct Stat: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value).font(.system(size: 22, weight: .bold)).tracking(-0.4)
                 .foregroundStyle(Theme.gradient)
-            Text(label).font(.system(size: 12)).foregroundStyle(Theme.muted)
+            Text(L(label)).font(.system(size: 12)).foregroundStyle(Theme.muted)
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -301,7 +301,7 @@ struct ModelPage: View {
                 Row(title: "Idioma de dictado", detail: "Fíjalo si siempre hablas el mismo: es algo más rápido y preciso.",
                     divider: false) {
                     Picker("", selection: $settings.value.language) {
-                        ForEach(languages, id: \.name) { Text($0.name).tag($0.code) }
+                        ForEach(languages, id: \.name) { Text(L($0.name)).tag($0.code) }
                     }
                     .labelsHidden().frame(width: 200)
                 }
@@ -329,7 +329,7 @@ struct ModelPage: View {
         switch dictator.modelState {
         case .downloading(let p):
             VStack(alignment: .leading, spacing: 6) {
-                Text("Descargando \(WhisperModel.named(settings.value.model).name)… \(Int(p * 100)) %")
+                Text(L("Descargando %@… %d %%", L(WhisperModel.named(settings.value.model).name), Int(p * 100)))
                     .font(.system(size: 12)).foregroundStyle(Theme.muted)
                 ProgressView(value: p).tint(Theme.accent)
             }
@@ -341,7 +341,7 @@ struct ModelPage: View {
             }
         case .failed(let e):
             HStack {
-                Text("No se pudo cargar el modelo: \(e)").font(.system(size: 12)).foregroundStyle(Theme.red)
+                Text(L("No se pudo cargar el modelo: %@", e)).font(.system(size: 12)).foregroundStyle(Theme.red)
                 Button("Reintentar") { dictator.loadModel(settings.value.model) }.buttonStyle(PillButtonStyle())
             }
         default:
@@ -359,11 +359,11 @@ struct ModelPage: View {
                     .frame(width: 18, height: 18)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(m.name).fontWeight(.bold)
+                        Text(L(m.name)).fontWeight(.bold)
                         if recommended { Tag("RECOMENDADO") }
                         if downloaded { Tag("DESCARGADO", muted: true) }
                     }
-                    Text("\(m.detail) · \(m.size)").font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    Text(L(m.detail) + " · " + L(m.size)).font(.system(size: 12)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
@@ -376,11 +376,11 @@ struct ModelPage: View {
             .onTapGesture {
                 guard !selected else { return }
                 settings.value.model = m.id
-                dictator.lastMessage = downloaded ? "Cargando modelo…" : "Descargando modelo (\(m.size))…"
+                dictator.lastMessage = downloaded ? L("Cargando modelo…") : L("Descargando modelo (%@)…", L(m.size))
             }
             .contextMenu {
                 if downloaded && !selected {
-                    Button("Borrar descarga (\(m.size))") {
+                    Button(L("Borrar descarga (%@)", L(m.size))) {
                         try? Transcriber.delete(m.id)
                         refresh += 1
                     }
@@ -396,7 +396,7 @@ struct Tag: View {
     var muted = false
     init(_ text: String, muted: Bool = false) { self.text = text; self.muted = muted }
     var body: some View {
-        Text(text).font(.system(size: 10, weight: .bold))
+        Text(L(text)).font(.system(size: 10, weight: .bold))
             .foregroundStyle(muted ? Theme.muted : Theme.accent)
             .padding(.horizontal, 6).padding(.vertical, 1)
             .background(RoundedRectangle(cornerRadius: 5).fill(muted ? Theme.hover : Theme.accentSoft))
@@ -408,7 +408,7 @@ struct Meter: View {
     let value: Int
     var body: some View {
         HStack(spacing: 6) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Theme.muted)
+            Text(L(label)).font(.system(size: 11)).foregroundStyle(Theme.muted)
             HStack(spacing: 2) {
                 ForEach(1...5, id: \.self) { i in
                     RoundedRectangle(cornerRadius: 2).fill(i <= value ? Theme.accent : Theme.line)
@@ -544,12 +544,12 @@ struct HistoryPage: View {
 
     static func dayLabel(_ d: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(d) { return "Hoy" }
-        if cal.isDateInYesterday(d) { return "Ayer" }
+        if cal.isDateInToday(d) { return L("Hoy") }
+        if cal.isDateInYesterday(d) { return L("Ayer") }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "es_ES")
+        f.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
         f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
-        return f.string(from: d).capitalized(with: Locale(identifier: "es_ES"))
+        return f.string(from: d).capitalized(with: f.locale)
     }
 
     var body: some View {
@@ -563,7 +563,7 @@ struct HistoryPage: View {
             .padding(.top, 14).padding(.bottom, 4)
 
             if filtered.isEmpty {
-                Text(query.isEmpty ? "Aún no has dictado nada. Prueba ahora: mantén tu atajo y habla." : "Sin resultados")
+                Text(query.isEmpty ? L("Aún no has dictado nada. Prueba ahora: mantén tu atajo y habla.") : L("Sin resultados"))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity).padding(.vertical, 40)
             }
@@ -587,10 +587,10 @@ struct HistoryPage: View {
 
     private func confirmClear() {
         let alert = NSAlert()
-        alert.messageText = "¿Borrar todo el historial?"
-        alert.informativeText = "No se puede deshacer."
-        alert.addButton(withTitle: "Borrar")
-        alert.addButton(withTitle: "Cancelar")
+        alert.messageText = L("¿Borrar todo el historial?")
+        alert.informativeText = L("No se puede deshacer.")
+        alert.addButton(withTitle: L("Borrar"))
+        alert.addButton(withTitle: L("Cancelar"))
         alert.buttons.first?.hasDestructiveAction = true
         if alert.runModal() == .alertFirstButtonReturn { history.clear() }
     }
@@ -613,7 +613,7 @@ struct HistoryRow: View {
                     Text(meta).font(.system(size: 11)).foregroundStyle(Theme.faint)
                 }
                 HStack(spacing: 2) {
-                    Button(copied ? "Copiado" : "Copiar", action: onCopy).buttonStyle(PillButtonStyle())
+                    Button(copied ? L("Copiado") : L("Copiar"), action: onCopy).buttonStyle(PillButtonStyle())
                     Button(action: onDelete) { Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)) }
                         .buttonStyle(.plain).foregroundStyle(Theme.muted).frame(width: 24, height: 24)
                         .help("Eliminar")
@@ -631,8 +631,8 @@ struct HistoryRow: View {
         let t = entry.date.formatted(date: .omitted, time: .shortened)
         var parts = [t]
         if let app = entry.app { parts.append(app) }
-        parts.append(String(format: "%.1f s de voz", entry.audioSeconds))
-        parts.append(String(format: "%.2f s en transcribir", entry.processSeconds))
+        parts.append(L("%.1f s de voz", entry.audioSeconds))
+        parts.append(L("%.2f s en transcribir", entry.processSeconds))
         return parts.joined(separator: " · ")
     }
 }
@@ -692,7 +692,7 @@ struct PermissionRow: View {
                         .foregroundStyle(granted ? Theme.green : Theme.accent)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(index). \(permission.title)").fontWeight(.semibold)
+                    Text("\(index). " + permission.title).fontWeight(.semibold)
                     Text(permission.explanation).font(.system(size: 12)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
@@ -717,7 +717,7 @@ struct AboutPage: View {
                 StillFaceView().frame(width: 72, height: 72)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Dictador").font(.system(size: 26, weight: .bold)).tracking(-0.5)
-                    Text("Versión \(AppInfo.version)").foregroundStyle(Theme.muted)
+                    Text(L("Versión %@", AppInfo.version)).foregroundStyle(Theme.muted)
                     Text("Dictado por voz local para macOS. Habla, suelta y listo.")
                         .foregroundStyle(Theme.muted)
                 }

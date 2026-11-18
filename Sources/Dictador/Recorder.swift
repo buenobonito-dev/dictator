@@ -48,7 +48,7 @@ final class Recorder: @unchecked Sendable {
                   let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Self.sampleRate,
                                                 channels: 1, interleaved: false),
                   let converter = AVAudioConverter(from: inFormat, to: outFormat) else {
-                DispatchQueue.main.async { onError("No hay micrófono disponible") }
+                DispatchQueue.main.async { onError(L("No hay micrófono disponible")) }
                 return
             }
             input.installTap(onBus: 0, bufferSize: 2048, format: inFormat) { [weak self] buffer, _ in
@@ -59,7 +59,7 @@ final class Recorder: @unchecked Sendable {
                 try engine.start()
             } catch {
                 input.removeTap(onBus: 0)
-                DispatchQueue.main.async { onError("Error del micrófono: \(error.localizedDescription)") }
+                DispatchQueue.main.async { onError(L("Error del micrófono: %@", error.localizedDescription)) }
                 return
             }
             if isActive {
