@@ -1,0 +1,201 @@
+import Combine
+import CoreGraphics
+import Foundation
+
+// MARK: - Tecla de dictado
+
+enum Hotkey: String, Codable, CaseIterable, Identifiable {
+    case rightCommand = "right_command"
+    case rightOption = "right_option"
+    case leftOption = "left_option"
+    case rightControl = "right_control"
+    case fn
+
+    var id: String { rawValue }
+
+    /// Código de tecla virtual.
+    var keyCode: Int64 {
+        switch self {
+        case .rightCommand: 54
+        case .rightOption: 61
+        case .leftOption: 58
+        case .rightControl: 62
+        case .fn: 63
+        }
+    }
+
+    /// Máscara exacta (dependiente del dispositivo) que indica si esa tecla está pulsada.
+    var flagMask: UInt64 {
+        switch self {
+        case .rightCommand: 0x10
+        case .rightOption: 0x40
+        case .leftOption: 0x20
+        case .rightControl: 0x2000
+        case .fn: CGEventFlags.maskSecondaryFn.rawValue
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .rightCommand: "⌘ Command derecho"
+        case .rightOption: "⌥ Option derecho"
+        case .leftOption: "⌥ Option izquierdo"
+        case .rightControl: "⌃ Control derecho"
+        case .fn: "fn / 🌐 Globo"
+        }
+    }
+
+    var shortLabel: String { String(label.split(separator: " ", maxSplits: 1).last ?? "") }
+}
+
+// MARK: - Modelos
+
+struct WhisperModel: Identifiable, Hashable {
+    /// Nombre de la carpeta en huggingface.co/argmaxinc/whisperkit-coreml
+    let id: String
+    let name: String
+    let detail: String
+    let size: String
+    let speed: Int
+    let accuracy: Int
+
+    static let all: [WhisperModel] = [
+        .init(id: "openai_whisper-large-v3-v20240930_turbo_632MB", name: "Turbo",
+              detail: "Recomendado. Large v3 Turbo comprimido: casi la misma precisión, mucho más ligero.",
+              size: "632 MB", speed: 4, accuracy: 4),
+        .init(id: "openai_whisper-large-v3-v20240930_turbo", name: "Turbo completo",
+              detail: "Large v3 Turbo sin comprimir. Un pelín más preciso, ocupa más.",
+              size: "1,6 GB", speed: 4, accuracy: 5),
+        .init(id: "openai_whisper-small_216MB", name: "Small",
+              detail: "Rápido y ligero. Bien para frases cortas.",
+              size: "216 MB", speed: 5, accuracy: 2),
+        .init(id: "openai_whisper-base", name: "Base",
+              detail: "El más pequeño. Para Macs con poca memoria.",
+              size: "145 MB", speed: 5, accuracy: 1),
+    ]
+
+    static let defaultID = all[0].id
+    static func named(_ id: String) -> WhisperModel { all.first { $0.id == id } ?? all[0] }
+}
+
+let languages: [(code: String?, name: String)] = [
+    (nil, "Detectar automáticamente"), ("es", "Español"), ("en", "Inglés"),
+    ("ca", "Catalán"), ("gl", "Gallego"), ("eu", "Euskera"), ("fr", "Francés"),
+    ("pt", "Portugués"), ("it", "Italiano"), ("de", "Alemán"),
+]
+
+// MARK: - Ajustes
+
+struct Replacement: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var from: String
+    var to: String
+
+    enum CodingKeys: String, CodingKey { case from, to }
+}
+
+struct Settings: Codable, Equatable {
+    var hotkey: Hotkey = .rightCommand
+    var model: String = WhisperModel.defaultID
+    var language: String? = nil
+    var initialPrompt: String = "Hola. Transcripción en español con puntuación correcta."
+    var vocabulary: [String] = []
+    var replacements: [Replacement] = []
+    var restoreClipboard = true
+    var autoEnter = false
+    var sounds = true
+    var showRecorder = true
+    var showInDock = true
+    var onboardingDone = false
+
+    init() {}
+
+    // Decodificación tolerante: claves que falten toman su valor por defecto.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Settings()
+        hotkey = (try? c.decode(Hotkey.self, forKey: .hotkey)) ?? d.hotkey
+        model = (try? c.decode(String.self, forKey: .model)) ?? d.model
+        language = (try? c.decodeIfPresent(String.self, forKey: .language)) ?? d.language
+        initialPrompt = (try? c.decode(String.self, forKey: .initialPrompt)) ?? d.initialPrompt
+        vocabulary = (try? c.decode([String].self, forKey: .vocabulary)) ?? d.vocabulary
+        replacements = (try? c.decode([Replacement].self, forKey: .replacements)) ?? d.replacements
+        restoreClipboard = (try? c.decode(Bool.self, forKey: .restoreClipboard)) ?? d.restoreClipboard
+        autoEnter = (try? c.decode(Bool.self, forKey: .autoEnter)) ?? d.autoEnter
+        sounds = (try? c.decode(Bool.self, forKey: .sounds)) ?? d.sounds
+        showRecorder = (try? c.decode(Bool.self, forKey: .showRecorder)) ?? d.showRecorder
+        showInDock = (try? c.decode(Bool.self, forKey: .showInDock)) ?? d.showInDock
+        onboardingDone = (try? c.decode(Bool.self, forKey: .onboardingDone)) ?? d.onboardingDone
+        if WhisperModel.all.first(where: { $0.id == model }) == nil { model = d.model }
+    }
+}
+
+@MainActor
+final class SettingsStore: ObservableObject {
+    @Published var value: Settings {
+        didSet { if value != oldValue { scheduleSave() } }
+    }
+    private(set) var isFirstRun: Bool
+    private let url = AppInfo.dataDirectory.appendingPathComponent("settings.json")
+    private var saveTask: Task<Void, Never>?
+
+    init() {
+        if let data = try? Data(contentsOf: url),
+           let s = try? JSONDecoder().decode(Settings.self, from: data) {
+            value = s
+            isFirstRun = false
+        } else {
+            value = Settings()
+            isFirstRun = true
+            LegacyImport.importSettings(into: &value)
+            save()
+        }
+    }
+
+    private func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard !Task.isCancelled else { return }
+            self?.save()
+        }
+    }
+
+    func save() {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if let data = try? enc.encode(value) {
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+}
+
+// MARK: - Importar ajustes e historial de la versión Python (si existe)
+
+enum LegacyImport {
+    static let legacyDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Dictador", isDirectory: true)
+
+    static func importSettings(into s: inout Settings) {
+        guard let data = try? Data(contentsOf: legacyDir.appendingPathComponent("config.json")),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        if let h = obj["hotkey"] as? String, let hk = Hotkey(rawValue: h) { s.hotkey = hk }
+        if let l = obj["language"] as? String { s.language = l }
+        if let p = obj["initial_prompt"] as? String { s.initialPrompt = p }
+        if let v = obj["vocabulary"] as? [String] { s.vocabulary = v }
+        if let r = obj["replacements"] as? [String: String] {
+            s.replacements = r.sorted { $0.key < $1.key }.map { Replacement(from: $0.key, to: $0.value) }
+        }
+        if let b = obj["restore_clipboard"] as? Bool { s.restoreClipboard = b }
+        if let b = obj["auto_enter"] as? Bool { s.autoEnter = b }
+        if let b = obj["sounds"] as? Bool { s.sounds = b }
+        if let b = obj["show_recorder"] as? Bool { s.showRecorder = b }
+        if let b = obj["show_in_dock"] as? Bool { s.showInDock = b }
+        NSLog("Dictador: ajustes importados de la versión anterior")
+    }
+
+    static func legacyHistory() -> [HistoryEntry] {
+        guard let data = try? Data(contentsOf: legacyDir.appendingPathComponent("history.json")) else { return [] }
+        return (try? JSONDecoder().decode([HistoryEntry].self, from: data)) ?? []
+    }
+}

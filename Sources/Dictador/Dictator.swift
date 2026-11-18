@@ -1,0 +1,217 @@
+import AppKit
+import Combine
+import Foundation
+
+/// Estado y lógica central: tecla → grabar → transcribir → pegar.
+@MainActor
+final class Dictator: ObservableObject {
+    enum ModelState: Equatable {
+        case idle
+        case downloading(Double)
+        case loading
+        case ready
+        case failed(String)
+    }
+
+    enum RecMode { case hold, toggle }
+
+    static let tapSeconds = 0.30
+    static let minSeconds = 0.40
+    static let silenceRMS: Float = 0.004
+    static let escKey: Int64 = 53
+
+    let settings: SettingsStore
+    let history: HistoryStore
+    let recorder = Recorder()
+    let transcriber = Transcriber()
+    let hotkeys: HotkeyMonitor
+
+    @Published private(set) var modelState: ModelState = .idle
+    @Published private(set) var recording = false
+    @Published private(set) var busy = false
+    @Published private(set) var hotkeyActive = false
+    @Published var lastMessage: String?
+
+    private var recMode: RecMode = .hold
+    private var keyHeld = false
+    private var ignoreRelease = false
+    private var keyDownAt = Date.distantPast
+    private var cancellables = Set<AnyCancellable>()
+    private var loadTask: Task<Void, Never>?
+
+    init(settings: SettingsStore, history: HistoryStore) {
+        self.settings = settings
+        self.history = history
+        hotkeys = HotkeyMonitor(hotkey: settings.value.hotkey)
+        hotkeys.onHotkey = { [weak self] down in self?.onHotkey(down) }
+        hotkeys.onKeyDown = { [weak self] code in self?.onKeyDown(code) }
+
+        settings.$value
+            .map(\.hotkey).removeDuplicates()
+            .sink { [weak self] hk in self?.hotkeys.hotkey = hk }
+            .store(in: &cancellables)
+        settings.$value
+            .map(\.model).removeDuplicates().dropFirst()
+            .sink { [weak self] m in self?.loadModel(m) }
+            .store(in: &cancellables)
+    }
+
+    // MARK: - Estado
+
+    var isReady: Bool { modelState == .ready }
+
+    var statusText: String {
+        if recording { return "Grabando…" }
+        if busy { return "Transcribiendo…" }
+        switch modelState {
+        case .idle: return "Preparando…"
+        case .downloading(let p): return "Descargando modelo… \(Int(p * 100)) %"
+        case .loading: return "Cargando modelo…"
+        case .failed(let e): return "Error: \(e)"
+        case .ready:
+            return hotkeyActive ? "Listo · \(settings.value.hotkey.shortLabel)" : "Falta permiso de teclado"
+        }
+    }
+
+    // MARK: - Arranque
+
+    func start() {
+        startHotkeys()
+        loadModel(settings.value.model)
+    }
+
+    /// Intenta (re)activar la escucha de la tecla. Útil tras conceder el permiso.
+    func startHotkeys() {
+        hotkeyActive = hotkeys.start()
+    }
+
+    func loadModel(_ model: String) {
+        loadTask?.cancel()
+        modelState = .idle
+        loadTask = Task {
+            do {
+                try await transcriber.load(model: model) { phase in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.settings.value.model == model else { return }
+                        switch phase {
+                        case .downloading(let p): self.modelState = .downloading(p)
+                        case .loading: self.modelState = .loading
+                        }
+                    }
+                }
+                guard settings.value.model == model else { return }
+                modelState = .ready
+            } catch is CancellationError {
+            } catch {
+                guard settings.value.model == model else { return }
+                modelState = .failed(error.localizedDescription)
+                NSLog("Dictador: error cargando modelo: \(error)")
+            }
+        }
+    }
+
+    // MARK: - Teclado
+
+    private func onHotkey(_ down: Bool) {
+        let now = Date()
+        if down {
+            keyHeld = true
+            if recording && recMode == .toggle {
+                stopRecording()
+                ignoreRelease = true
+                return
+            }
+            ignoreRelease = false
+            if !recording && !busy {
+                guard isReady else {
+                    sound("Funk")
+                    return
+                }
+                keyDownAt = now
+                startRecording(.hold)
+            }
+        } else {
+            keyHeld = false
+            guard !ignoreRelease, recording else { return }
+            if now.timeIntervalSince(keyDownAt) < Self.tapSeconds {
+                recMode = .toggle          // toque corto → manos libres
+            } else {
+                stopRecording()
+            }
+        }
+    }
+
+    private func onKeyDown(_ code: Int64) {
+        guard recording else { return }
+        if code == Self.escKey {
+            cancelRecording()
+        } else if keyHeld && recMode == .hold {
+            cancelRecording()              // la tecla se usó como atajo (⌘C…)
+        }
+    }
+
+    // MARK: - Grabación
+
+    func startRecording(_ mode: RecMode) {
+        recMode = mode
+        recording = true
+        recorder.start { [weak self] msg in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.recording = false
+                self.lastMessage = msg
+                if !Permission.microphone.isGranted { Permission.microphone.request() }
+            }
+        }
+        sound("Tink")
+    }
+
+    func cancelRecording() {
+        guard recording else { return }
+        recording = false
+        recorder.stop()
+        sound("Funk")
+    }
+
+    func stopRecording() {
+        guard recording else { return }
+        recording = false
+        let audio = recorder.stop()
+        sound("Pop")
+        let app = NSWorkspace.shared.frontmostApplication?.localizedName
+        process(audio, app: app)
+    }
+
+    private func process(_ audio: [Float], app: String?) {
+        let seconds = Double(audio.count) / Recorder.sampleRate
+        guard seconds >= Self.minSeconds, audio.rms >= Self.silenceRMS else { return }
+        busy = true
+        let s = settings.value
+        let prompt = TextTools.prompt(initial: s.initialPrompt, vocabulary: s.vocabulary)
+        let t0 = Date()
+        Task {
+            defer { busy = false }
+            do {
+                var text = try await transcriber.transcribe(audio, language: s.language, prompt: prompt)
+                text = TextTools.applyReplacements(text, s.replacements)
+                guard !text.isEmpty, !TextTools.isHallucination(text),
+                      !TextTools.onlyVocabulary(text, vocabulary: s.vocabulary) else { return }
+                let pasted = Paster.paste(text, restoreClipboard: s.restoreClipboard, pressEnter: s.autoEnter)
+                if !pasted {
+                    sound("Glass")
+                    lastMessage = "Texto copiado: pulsa ⌘V (falta el permiso de Accesibilidad)"
+                }
+                history.add(HistoryEntry(text: text, app: app, audioSeconds: (seconds * 100).rounded() / 100,
+                                         processSeconds: (Date().timeIntervalSince(t0) * 100).rounded() / 100))
+            } catch {
+                lastMessage = "Error al transcribir: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func sound(_ name: String) {
+        guard settings.value.sounds, let s = NSSound(named: name) else { return }
+        s.stop()
+        s.play()
+    }
+}

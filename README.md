@@ -1,0 +1,190 @@
+<p align="center">
+  <img src="docs/img/icon.png" width="128" alt="Icono de Dictador: una cara enfadada con bigote de cepillo">
+</p>
+
+<h1 align="center">Dictador</h1>
+
+<p align="center">
+  <b>Habla, suelta la tecla y el texto aparece donde tengas el cursor.</b><br>
+  Dictado por voz para macOS, 100 % local, gratis y de código abierto.
+</p>
+
+<p align="center">
+  <a href="#español">Español</a> · <a href="#english">English</a> · <a href="#donaciones">☕ Invítame a un café</a>
+</p>
+
+<!-- TODO: sustituye por un GIF real (p. ej. docs/img/demo.gif, ~800 px de ancho) -->
+<p align="center">
+  <img src="docs/img/demo-placeholder.svg" width="720" alt="Demostración: aquí irá un GIF dictando en una app">
+</p>
+
+---
+
+## Español
+
+Dictador es un clon libre de las apps de dictado tipo *Superwhisper*: mantienes una tecla, hablas y, al soltarla, Whisper transcribe tu voz **en tu propio Mac** y la pega en la app que estés usando (correo, Slack, Notas, tu editor, un chat con una IA…).
+
+Mientras grabas, en la parte inferior de la pantalla aparece la cara del dictador: **el bigote crece con tu voz**.
+
+### Funciones
+
+- **Una tecla para todo** (por defecto ⌘ derecho):
+  - *Mantener* → graba mientras la mantienes; al soltar, pega.
+  - *Toque corto* → manos libres; otro toque termina.
+  - *Esc* → cancela. Si usas la tecla para un atajo (⌘C, ⌘Tab…), la grabación se cancela sola.
+- **Transcripción local** con [WhisperKit](https://github.com/argmaxinc/WhisperKit) y Whisper *large-v3-turbo* en el Neural Engine. El modelo se descarga una vez en el primer arranque.
+- **Idioma fijo o automático**, frase de estilo, **vocabulario propio** (nombres, marcas, jerga) y **reemplazos automáticos** («cloud code» → «Claude Code»).
+- **Pega y restaura tu portapapeles**. Opción de pulsar Enter tras pegar (ideal para chats).
+- **Historial** buscable con estadísticas: palabras dictadas y tiempo ahorrado frente a teclear.
+- Icono en la barra de menús, Dock opcional, abrir al iniciar sesión.
+- El micrófono **solo se abre mientras grabas**.
+
+| Ajustes | Mini grabador (gritando) |
+|---|---|
+| <img src="docs/img/settings.png" width="480" alt="Ajustes de Dictador: atajo, comportamiento y estadísticas"> | <img src="docs/img/recorder.png" width="120" alt="La cara del dictador con el bigote crecido"> |
+
+> Para regenerar estas capturas: `build/Dictador.app/Contents/MacOS/Dictador --snapshot docs/img/capturas` (cuidado: incluye tu historial real).
+
+### Instalación
+
+1. Descarga el último `Dictador-x.y.z.dmg` de [Releases](../../releases).
+2. Abre el `.dmg` y arrastra **Dictador** a **Aplicaciones**.
+3. **Primera apertura:** si la versión no está notarizada por Apple, macOS dirá que no puede comprobar el desarrollador. Haz **clic derecho sobre Dictador → Abrir → Abrir**. (En macOS 15 o posterior: intenta abrirla una vez, luego ve a *Ajustes del Sistema → Privacidad y seguridad* y pulsa **Abrir igualmente**.)
+4. Dictador te guiará para conceder los permisos y descargará el modelo (≈ 630 MB). La primera carga prepara el modelo para el Neural Engine y puede tardar un par de minutos; las siguientes son casi instantáneas.
+
+**Requisitos:** macOS 14 Sonoma o posterior y un Mac con Apple Silicon (M1 o superior).
+
+### Permisos
+
+| Permiso | Para qué |
+|---|---|
+| **Micrófono** | Oír tu voz. Solo mientras grabas. |
+| **Monitorización de entrada** | Detectar tu tecla de dictado en cualquier app (solo escucha; no registra lo que tecleas). |
+| **Accesibilidad** | Pegar el texto con ⌘V. Sin este permiso, el texto queda copiado y lo pegas tú. |
+
+La sección **Permisos** de la app comprueba cada uno y abre su panel en *Ajustes del Sistema*.
+
+> Si tras actualizar la app un permiso deja de funcionar, quita Dictador de la lista con «−», vuelve a añadirlo y reinicia la app. macOS asocia los permisos a la firma del ejecutable.
+
+### Privacidad
+
+- Todo se procesa **en tu Mac**. Tu voz y tus textos nunca salen del ordenador.
+- Sin cuentas, sin servidores, sin analíticas ni telemetría.
+- La única conexión a internet es la **descarga del modelo** desde Hugging Face ([argmaxinc/whisperkit-coreml](https://huggingface.co/argmaxinc/whisperkit-coreml)).
+- Datos guardados en `~/Library/Application Support/io.github.dictador.Dictador/` (ajustes, historial y modelos). Puedes borrar el historial desde la app o eliminar esa carpeta.
+
+### Compilar desde el código
+
+Basta con las *Command Line Tools* de Xcode (`xcode-select --install`); no hace falta Xcode completo.
+
+```bash
+git clone https://github.com/TU_USUARIO/dictador.git
+cd dictador
+./scripts/build-app.sh        # crea build/Dictador.app
+./scripts/make-dmg.sh         # opcional: crea build/Dictador-<versión>.dmg
+open build/Dictador.app
+```
+
+Prueba de transcripción sin interfaz:
+
+```bash
+build/Dictador.app/Contents/MacOS/Dictador --transcribe audio.wav --language es
+```
+
+Notas para desarrollar:
+
+- Cada compilación firmada «ad hoc» cambia la firma, y macOS puede pedir los permisos de nuevo. Para evitarlo, firma siempre con el mismo certificado: `SIGN_IDENTITY="Apple Development: …" ./scripts/build-app.sh`.
+- Los enlaces del repositorio y de donaciones están en un solo sitio: [`Sources/Dictador/AppInfo.swift`](Sources/Dictador/AppInfo.swift).
+
+#### Publicar una versión
+
+El workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) compila la app y adjunta el `.dmg` a cada *release* de GitHub (crea una release con un tag tipo `v1.0.0`). La firma con *Developer ID* y la notarización son opcionales: se activan añadiendo los *secrets* descritos al principio del workflow. Sin ellos, la app funciona igual, pero los usuarios tendrán que abrirla con clic derecho → Abrir la primera vez.
+
+### Estructura
+
+```
+Sources/Dictador/
+  main.swift            arranque, ventana de ajustes, modo --transcribe
+  Dictator.swift        lógica: tecla → grabar → transcribir → pegar
+  HotkeyMonitor.swift   CGEventTap (solo escucha)
+  Recorder.swift        AVAudioEngine a 16 kHz mono
+  Transcriber.swift     WhisperKit: descarga, carga y transcripción
+  TextTools.swift       reemplazos, filtro de alucinaciones, pegado
+  FaceView.swift        la cara del dictador y el mini grabador
+  MenuBar.swift         icono y menú de la barra de menús
+  SettingsView.swift    ajustes en SwiftUI
+  Settings.swift, History.swift, Permissions.swift, Theme.swift, AppInfo.swift
+```
+
+### Contribuir
+
+Se agradecen *issues* y *pull requests*. Si algo no funciona, abre un issue con tu versión de macOS, tu modelo de Mac y lo que ves en *Consola.app* filtrando por «Dictador».
+
+<a id="donaciones"></a>
+### ☕ Invítame a un café
+
+Dictador es y será **gratis**. Si te ahorra tiempo y quieres apoyar su desarrollo, puedes invitarme a un café:
+
+<!-- TODO: sustituye por tu enlace (Ko-fi, Buy Me a Coffee, GitHub Sponsors…) -->
+**[☕ Invítame a un café](https://example.com/TODO-enlace-de-donaciones)**
+
+Cualquier aportación es voluntaria y no desbloquea nada: todas las funciones son para todo el mundo.
+
+### Licencia
+
+[MIT](LICENSE). Usa WhisperKit (MIT, Argmax) y los modelos Whisper de OpenAI (MIT).
+
+---
+
+## English
+
+**Dictador** (Spanish for *dictator*, as in "the one who dictates") is a free, open-source, fully local voice dictation app for macOS, in the spirit of *Superwhisper*. Hold a key, speak, release: Whisper transcribes your voice **on your Mac** and pastes the text wherever your cursor is.
+
+While you record, a small grumpy face with a toothbrush moustache floats at the bottom of the screen. **The moustache grows with your voice.**
+
+### Features
+
+- **One key** (right ⌘ by default): *hold* to talk, *tap* for hands-free (tap again to finish), *Esc* to cancel. Using the key for a shortcut (⌘C, ⌘Tab…) cancels automatically.
+- **Local transcription** with [WhisperKit](https://github.com/argmaxinc/WhisperKit) and Whisper *large-v3-turbo* on the Neural Engine. The model is downloaded once on first launch.
+- Fixed or automatic **language**, style prompt, **custom vocabulary** and **automatic replacements**.
+- **Pastes and restores your clipboard**; optional Enter after pasting.
+- Searchable **history** with stats.
+- Menu bar icon, optional Dock icon, launch at login. The microphone is **only open while recording**.
+
+The interface is currently in Spanish. Translations are welcome!
+
+### Install
+
+1. Download the latest `Dictador-x.y.z.dmg` from [Releases](../../releases) and drag **Dictador** into **Applications**.
+2. **First launch:** if the build is not notarized, macOS will block it. **Right-click Dictador → Open → Open** (on macOS 15+: try to open it once, then go to *System Settings → Privacy & Security* and click **Open Anyway**).
+3. Grant the permissions and wait for the model download (~630 MB). The first load compiles the model for the Neural Engine and can take a couple of minutes.
+
+**Requirements:** macOS 14 Sonoma or later, Apple Silicon Mac.
+
+### Permissions
+
+- **Microphone** — to hear you, only while recording.
+- **Input Monitoring** — to detect the dictation key in any app (listen-only; keystrokes are not recorded).
+- **Accessibility** — to paste with ⌘V. Without it, the text is left on the clipboard.
+
+### Privacy
+
+Everything runs **on your Mac**. No accounts, no servers, no analytics. The only network access is the one-time model download from Hugging Face. Data lives in `~/Library/Application Support/io.github.dictador.Dictador/`.
+
+### Build from source
+
+Xcode Command Line Tools are enough:
+
+```bash
+./scripts/build-app.sh && open build/Dictador.app
+```
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`); Developer ID signing and notarization are optional and enabled through repository secrets.
+
+### Support the project
+
+Dictador is free. If it saves you time, you can [☕ buy me a coffee](https://example.com/TODO-donation-link). Donations are voluntary and unlock nothing — every feature is for everyone.
+
+### License
+
+[MIT](LICENSE).

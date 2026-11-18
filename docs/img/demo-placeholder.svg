@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="400" viewBox="0 0 720 400">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb240"/><stop offset="1" stop-color="#ff5e62"/></linearGradient></defs>
+  <rect width="720" height="400" rx="18" fill="#f5f5f7" stroke="#d2d2d7" stroke-dasharray="8 6"/>
+  <circle cx="360" cy="170" r="56" fill="url(#g)"/>
+  <ellipse cx="339" cy="160" rx="6" ry="7.5" fill="#18161e"/><ellipse cx="381" cy="160" rx="6" ry="7.5" fill="#18161e"/>
+  <path d="M328 140 L350 148 M392 140 L370 148" stroke="#18161e" stroke-width="4.2" stroke-linecap="round"/>
+  <rect x="350" y="181" width="20" height="10.6" rx="2" fill="#18161e"/>
+  <text x="360" y="275" text-anchor="middle" font-family="-apple-system, Helvetica, sans-serif" font-size="20" fill="#6e6e73">GIF de demostración (pendiente)</text>
+</svg>

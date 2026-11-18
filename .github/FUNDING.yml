@@ -1,0 +1,8 @@
+# Enlaces de donación que GitHub muestra en el botón «Sponsor» del repositorio.
+# Descomenta y rellena el que uses (solo el nombre de usuario, no la URL completa).
+# Documentación: https://docs.github.com/es/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
+
+# github: TU_USUARIO          # GitHub Sponsors
+# ko_fi: TU_USUARIO           # https://ko-fi.com/TU_USUARIO
+# buy_me_a_coffee: TU_USUARIO # https://buymeacoffee.com/TU_USUARIO
+# custom: ["https://tu-pagina-de-donaciones.example"]
