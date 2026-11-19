@@ -195,3 +195,12 @@
 "¿No está en la lista? Arrastra esto dentro de la lista:" = "Not in the list? Drag this into the list:";
 "Arrástrame" = "Drag me";
 "O muéstralo en el Finder y arrástralo desde allí" = "Or show it in Finder and drag it from there";
+"palabras/min de media" = "avg. words/min";
+"palabras esta semana" = "words this week";
+"ahorrados vs. teclear" = "saved vs. typing";
+"%@ palabras en total · %d dictados" = "%@ words in total · %d dictations";
+"INCOMPLETO" = "INCOMPLETE";
+"Borrar del Mac (%@)" = "Delete from this Mac (%@)";
+"Modelos en este Mac: %@" = "Models on this Mac: %@";
+"Mostrar en Finder" = "Show in Finder";
+"ppm de media" = "avg. WPM";

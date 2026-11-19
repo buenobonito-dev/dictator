@@ -213,12 +213,15 @@ struct GeneralPage: View {
 
             SectionTitle("Tu uso")
             HStack(spacing: 8) {
-                Stat(value: history.totalWords.formatted(), label: "palabras dictadas")
-                Stat(value: history.items.count.formatted(), label: "dictados")
+                Stat(value: history.averageWPM.map { "\($0)" } ?? "—", label: "ppm de media")
+                Stat(value: history.wordsThisWeek.formatted(), label: "palabras esta semana")
                 let m = history.minutesSaved
                 Stat(value: m < 60 ? "\(Int(m.rounded())) min" : String(format: "%.1f h", m / 60),
-                     label: "ahorrados")
+                     label: "ahorrados vs. teclear")
             }
+            Text(L("%@ palabras en total · %d dictados", history.totalWords.formatted(), history.items.count))
+                .font(.system(size: 11)).foregroundStyle(Theme.faint)
+                .padding(.top, 6).padding(.leading, 4)
         }
         .onAppear { launchAtLogin = LoginItem.isEnabled }
     }
@@ -260,7 +263,8 @@ struct Stat: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value).font(.system(size: 17, weight: .bold)).tracking(-0.3)
                 .foregroundStyle(Theme.gradient)
-            Text(L(label)).font(.system(size: 12)).foregroundStyle(Theme.muted)
+            Text(L(label)).font(.system(size: 11)).foregroundStyle(Theme.muted)
+                .lineLimit(1).minimumScaleFactor(0.8)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -289,6 +293,15 @@ struct ModelPage: View {
             }
             .id(refresh)
             modelStatus.padding(.top, 10)
+            HStack(spacing: 8) {
+                Text(L("Modelos en este Mac: %@", ModelStorage.format(ModelStorage.totalSize)))
+                    .font(.system(size: 11)).foregroundStyle(Theme.muted)
+                Button(L("Mostrar en Finder")) { ModelStorage.revealInFinder() }
+                    .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(Theme.accent)
+                Spacer()
+            }
+            .padding(.top, 6).padding(.leading, 4)
+            .id(refresh)
 
             SectionTitle("Idioma")
             Card {
@@ -329,6 +342,11 @@ struct ModelPage: View {
         }
     }
 
+    private var isDownloading: Bool {
+        if case .downloading = dictator.modelState { return true }
+        return false
+    }
+
     @ViewBuilder private var modelStatus: some View {
         switch dictator.modelState {
         case .downloading(let p):
@@ -356,6 +374,8 @@ struct ModelPage: View {
     private func modelRow(_ m: WhisperModel, recommended: Bool, last: Bool) -> some View {
         let selected = settings.value.model == m.id
         let downloaded = Transcriber.isDownloaded(m.id)
+        let present = ModelStorage.isPresent(m.id)
+        let onDisk = present ? ModelStorage.size(of: m.id) : 0
         return VStack(spacing: 0) {
             HStack(spacing: 14) {
                 Circle()
@@ -363,9 +383,10 @@ struct ModelPage: View {
                     .frame(width: 18, height: 18)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(L(m.name)).fontWeight(.bold)
+                        Text(L(m.name)).fontWeight(.bold).lineLimit(1).fixedSize()
                         if recommended { Tag("RECOMENDADO") }
-                        if downloaded { Tag("DESCARGADO", muted: true) }
+                        if downloaded && !selected { Tag("DESCARGADO", muted: true) }
+                        if present && !downloaded && !(selected && isDownloading) { Tag("INCOMPLETO", muted: true) }
                     }
                     Text(L(m.detail) + " · " + L(m.size)).font(.system(size: 12)).foregroundStyle(Theme.muted)
                 }
@@ -373,6 +394,19 @@ struct ModelPage: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     Meter(label: "Velocidad", value: m.speed)
                     Meter(label: "Precisión", value: m.accuracy)
+                }
+                if present && !selected {
+                    Button {
+                        try? Transcriber.delete(m.id)
+                        refresh += 1
+                    } label: {
+                        Image(systemName: "trash").font(.system(size: 12))
+                    }
+                    .buttonStyle(.plain).foregroundStyle(Theme.muted)
+                    .help(L("Borrar del Mac (%@)", ModelStorage.format(onDisk)))
+                    .frame(width: 22)
+                } else {
+                    Color.clear.frame(width: 22, height: 1)
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 9)
@@ -383,8 +417,8 @@ struct ModelPage: View {
                 dictator.lastMessage = downloaded ? L("Cargando modelo…") : L("Descargando modelo (%@)…", L(m.size))
             }
             .contextMenu {
-                if downloaded && !selected {
-                    Button(L("Borrar descarga (%@)", L(m.size))) {
+                if present && !selected {
+                    Button(L("Borrar del Mac (%@)", ModelStorage.format(onDisk))) {
                         try? Transcriber.delete(m.id)
                         refresh += 1
                     }
@@ -400,7 +434,7 @@ struct Tag: View {
     var muted = false
     init(_ text: String, muted: Bool = false) { self.text = text; self.muted = muted }
     var body: some View {
-        Text(L(text)).font(.system(size: 10, weight: .bold))
+        Text(L(text)).font(.system(size: 10, weight: .bold)).lineLimit(1).fixedSize()
             .foregroundStyle(muted ? Theme.muted : Theme.accent)
             .padding(.horizontal, 6).padding(.vertical, 1)
             .background(RoundedRectangle(cornerRadius: 5).fill(muted ? Theme.hover : Theme.accentSoft))
@@ -412,7 +446,7 @@ struct Meter: View {
     let value: Int
     var body: some View {
         HStack(spacing: 6) {
-            Text(L(label)).font(.system(size: 11)).foregroundStyle(Theme.muted)
+            Text(L(label)).font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
             HStack(spacing: 2) {
                 ForEach(1...5, id: \.self) { i in
                     RoundedRectangle(cornerRadius: 2).fill(i <= value ? Theme.accent : Theme.line)

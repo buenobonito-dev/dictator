@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         settings = SettingsStore()
+        ModelStorage.cleanLegacyCaches()
         history = HistoryStore(importLegacy: settings.isFirstRun)
         dictator = DictationController(settings: settings, history: history)
         hud = RecorderHUD(meter: dictator.recorder.meter)

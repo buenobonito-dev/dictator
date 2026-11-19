@@ -84,6 +84,19 @@ final class HistoryStore: ObservableObject {
 
     var totalWords: Int { items.reduce(0) { $0 + $1.wordCount } }
 
+    /// Velocidad media al hablar, en palabras por minuto (nil si aún no hay datos).
+    var averageWPM: Int? {
+        let minutes = items.reduce(0) { $0 + $1.audioSeconds } / 60
+        guard minutes > 0.05, totalWords > 0 else { return nil }
+        return Int((Double(totalWords) / minutes).rounded())
+    }
+
+    /// Palabras dictadas desde el inicio de esta semana.
+    var wordsThisWeek: Int {
+        guard let start = Calendar.current.dateInterval(of: .weekOfYear, for: Date())?.start else { return 0 }
+        return items.filter { $0.date >= start }.reduce(0) { $0 + $1.wordCount }
+    }
+
     /// Minutos ahorrados frente a teclear (~40 palabras/min) descontando lo que hablaste.
     var minutesSaved: Double {
         let speak = items.reduce(0) { $0 + $1.audioSeconds } / 60

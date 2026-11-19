@@ -21,12 +21,7 @@ actor Transcriber {
 
     nonisolated static func isDownloaded(_ model: String) -> Bool { localFolder(for: model) != nil }
 
-    nonisolated static func delete(_ model: String) throws {
-        let folder = AppInfo.modelsDirectory.appendingPathComponent("models/\(repo)/\(model)", isDirectory: true)
-        if FileManager.default.fileExists(atPath: folder.path) {
-            try FileManager.default.removeItem(at: folder)
-        }
-    }
+    nonisolated static func delete(_ model: String) throws { try ModelStorage.delete(model) }
 
     enum Phase: Sendable { case downloading(Double), loading }
 
@@ -43,6 +38,7 @@ actor Transcriber {
             folder = try await WhisperKit.download(
                 variant: model, downloadBase: AppInfo.modelsDirectory, from: Self.repo
             ) { p in progress(.downloading(p.fractionCompleted)) }
+            URLCache.shared.removeAllCachedResponses()
         }
         progress(.loading)
         let config = WhisperKitConfig(
