@@ -175,6 +175,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         gw.contentView = guide
         gw.orderFront(nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { save(guide, "guide"); gw.orderOut(nil) }
+        // asistente de permisos
+        do {
+            let host = NSHostingView(rootView: GuideView(permission: .inputMonitoring) {}.background(Color(nsColor: .windowBackgroundColor)))
+            host.frame.size = host.fittingSize
+            let w = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            w.contentView = host
+            w.orderFront(nil)
+            save(host, "permission-guide")
+            w.orderOut(nil)
+        }
         var tabs = SettingsTab.allCases
         func next() {
             guard let tab = tabs.first else {

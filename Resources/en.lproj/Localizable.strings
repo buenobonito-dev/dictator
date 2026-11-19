@@ -189,3 +189,9 @@
 "En la ventana de Ajustes, busca «Dictator» en la lista y enciende su interruptor." = "In the Settings window, find “Dictator” in the list and switch it on.";
 "¿No aparece en la lista? Arrastra este icono y suéltalo sobre la lista de apps. Después, enciende su interruptor." = "Not in the list? Drag this icon and drop it onto the list of apps. Then switch it on.";
 "lista de Ajustes" = "Settings list";
+"Activa Dictator" = "Turn on Dictator";
+"en «%@»" = "in “%@”";
+"Enciende el interruptor de Dictator en la lista:" = "Switch Dictator on in the list:";
+"¿No está en la lista? Arrastra esto dentro de la lista:" = "Not in the list? Drag this into the list:";
+"Arrástrame" = "Drag me";
+"O muéstralo en el Finder y arrástralo desde allí" = "Or show it in Finder and drag it from there";
