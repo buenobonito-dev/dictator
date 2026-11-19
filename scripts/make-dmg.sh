@@ -1,5 +1,5 @@
 #!/bin/bash
-# Empaqueta build/Dictador.app en build/Dictador-<versión>.dmg
+# Empaqueta build/Dictator.app en build/Dictator-<versión>.dmg
 # y, si hay credenciales, lo notariza.
 #
 # Notarización (opcional) — necesita la app firmada con Developer ID y:
@@ -9,16 +9,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP="build/Dictador.app"
+APP="build/Dictator.app"
 [ -d "$APP" ] || { echo "Primero ejecuta scripts/build-app.sh"; exit 1; }
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
-DMG="build/Dictador-$VERSION.dmg"
+DMG="build/Dictator-$VERSION.dmg"
 
 STAGE="$(mktemp -d)"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
-hdiutil create -volname "Dictador" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
+hdiutil create -volname "Dictator" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
 rm -rf "$STAGE"
 
 if [ -n "${SIGN_IDENTITY:-}" ] && [ "$SIGN_IDENTITY" != "-" ]; then

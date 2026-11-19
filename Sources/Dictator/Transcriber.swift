@@ -71,7 +71,7 @@ actor Transcriber {
     }
 
     func transcribe(_ audio: [Float], language: String?, prompt: String?) async throws -> String {
-        guard let w = whisper else { throw NSError(domain: "Dictador", code: 1,
+        guard let w = whisper else { throw NSError(domain: "Dictator", code: 1,
             userInfo: [NSLocalizedDescriptionKey: L("El modelo aún no está cargado")]) }
         var options = DecodingOptions(
             task: .transcribe,

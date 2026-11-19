@@ -191,7 +191,7 @@ enum LegacyImport {
         if let b = obj["sounds"] as? Bool { s.sounds = b }
         if let b = obj["show_recorder"] as? Bool { s.showRecorder = b }
         if let b = obj["show_in_dock"] as? Bool { s.showInDock = b }
-        NSLog("Dictador: ajustes importados de la versión anterior")
+        NSLog("Dictator: ajustes importados de la versión anterior")
     }
 
     static func legacyHistory() -> [HistoryEntry] {

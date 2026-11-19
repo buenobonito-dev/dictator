@@ -5,7 +5,7 @@ import Combine
 @MainActor
 final class MenuBarController: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let dictator: Dictator
+    private let dictator: DictationController
     private let openSettings: (SettingsTab) -> Void
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let recentMenu = NSMenu()
@@ -13,7 +13,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private var currentIcon = ""
     private var lookTimer: Timer?
 
-    init(dictator: Dictator, openSettings: @escaping (SettingsTab) -> Void) {
+    init(dictator: DictationController, openSettings: @escaping (SettingsTab) -> Void) {
         self.dictator = dictator
         self.openSettings = openSettings
         super.init()
@@ -29,12 +29,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(entry(L("Historial…"), #selector(showHistory)))
         menu.addItem(entry(L("Ajustes…"), #selector(showSettings), key: ","))
         menu.addItem(.separator())
-        menu.addItem(entry(L("Acerca de Dictador"), #selector(showAbout)))
+        menu.addItem(entry(L("Acerca de Dictator"), #selector(showAbout)))
         menu.addItem(entry("☕ " + L("Invítame a un café"), #selector(donate)))
         menu.addItem(.separator())
-        menu.addItem(entry(L("Salir de Dictador"), #selector(quit), key: "q"))
+        menu.addItem(entry(L("Salir de Dictator"), #selector(quit), key: "q"))
         item.menu = menu
-        item.button?.toolTip = "Dictador"
+        item.button?.toolTip = "Dictator"
 
         dictator.objectWillChange
             .receive(on: RunLoop.main)
@@ -138,7 +138,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             return true
         }
         img.isTemplate = true
-        img.accessibilityDescription = "Dictador"
+        img.accessibilityDescription = "Dictator"
         return img
     }
 }

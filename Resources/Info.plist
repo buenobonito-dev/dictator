@@ -2,13 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Dictador</string>
-  <key>CFBundleDisplayName</key><string>Dictador</string>
+  <key>CFBundleName</key><string>Dictator</string>
+  <key>CFBundleDisplayName</key><string>Dictator</string>
   <key>CFBundleIdentifier</key><string>__BUNDLE_ID__</string>
   <key>CFBundleVersion</key><string>__BUILD__</string>
   <key>CFBundleShortVersionString</key><string>__VERSION__</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleExecutable</key><string>Dictador</string>
+  <key>CFBundleExecutable</key><string>Dictator</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key><array><string>en</string><string>es</string></array>
@@ -18,6 +18,6 @@
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>MIT License</string>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Dictador escucha tu voz solo mientras mantienes la tecla, para transcribirla en tu Mac. El audio nunca sale del ordenador.</string>
+  <string>Dictator escucha tu voz solo mientras mantienes la tecla, para transcribirla en tu Mac. El audio nunca sale del ordenador.</string>
 </dict>
 </plist>

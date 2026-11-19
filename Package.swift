@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "Dictador",
+    name: "Dictator",
     defaultLocalization: "en",
     platforms: [.macOS(.v14)],
     dependencies: [
@@ -10,9 +10,9 @@ let package = Package(
     ],
     targets: [
         .executableTarget(
-            name: "Dictador",
+            name: "Dictator",
             dependencies: [.product(name: "WhisperKit", package: "WhisperKit")],
-            path: "Sources/Dictador"
+            path: "Sources/Dictator"
         ),
     ]
 )

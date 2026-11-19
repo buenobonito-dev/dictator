@@ -34,7 +34,7 @@ final class SettingsNavigation: ObservableObject {
 
 struct SettingsRootView: View {
     @ObservedObject var nav: SettingsNavigation
-    @ObservedObject var dictator: Dictator
+    @ObservedObject var dictator: DictationController
     @ObservedObject var settings: SettingsStore
     @ObservedObject var history: HistoryStore
 
@@ -70,7 +70,7 @@ struct SettingsRootView: View {
             HStack(spacing: 10) {
                 StillFaceView().frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Dictador").font(.system(size: 15, weight: .bold))
+                    Text("Dictator").font(.system(size: 15, weight: .bold))
                     Text("Voz a texto, en local").font(.system(size: 11)).foregroundStyle(Theme.muted)
                 }
             }
@@ -119,7 +119,7 @@ struct SettingsRootView: View {
 }
 
 struct StatusBadge: View {
-    @ObservedObject var dictator: Dictator
+    @ObservedObject var dictator: DictationController
     @ViewState private var pulse = false
 
     var body: some View {
@@ -162,7 +162,7 @@ struct Toast: View {
 // MARK: - General
 
 struct GeneralPage: View {
-    @ObservedObject var dictator: Dictator
+    @ObservedObject var dictator: DictationController
     @ObservedObject var settings: SettingsStore
     @ObservedObject var history: HistoryStore
     @ViewState private var launchAtLogin = LoginItem.isEnabled
@@ -173,7 +173,7 @@ struct GeneralPage: View {
 
             SectionTitle("Atajo")
             Card {
-                Row(title: "Tecla para dictar", detail: "Funciona en cualquier app, aunque Dictador esté en segundo plano.",
+                Row(title: "Tecla para dictar", detail: "Funciona en cualquier app, aunque Dictator esté en segundo plano.",
                     divider: false) {
                     Picker("", selection: $settings.value.hotkey) {
                         ForEach(Hotkey.allCases) { Text($0.label).tag($0) }
@@ -279,7 +279,7 @@ struct Stat: View {
 // MARK: - Modelo e idioma
 
 struct ModelPage: View {
-    @ObservedObject var dictator: Dictator
+    @ObservedObject var dictator: DictationController
     @ObservedObject var settings: SettingsStore
     @ViewState private var refresh = 0
 
@@ -427,7 +427,7 @@ struct VocabularyPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: "Vocabulario", subtitle: "Palabras que Dictador debe reconocer y correcciones automáticas.")
+            PageHeader(title: "Vocabulario", subtitle: "Palabras que Dictator debe reconocer y correcciones automáticas.")
 
             SectionTitle("Palabras clave")
             Card {
@@ -640,14 +640,14 @@ struct HistoryRow: View {
 // MARK: - Permisos (onboarding)
 
 struct PermissionsPage: View {
-    @ObservedObject var dictator: Dictator
+    @ObservedObject var dictator: DictationController
     @ViewState private var tick = 0
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Permisos",
-                       subtitle: "Dictador necesita tres permisos de macOS. Todo se procesa en tu Mac; nada sale de él.")
+                       subtitle: "Dictator necesita tres permisos de macOS. Todo se procesa en tu Mac; nada sale de él.")
             SectionTitle("Paso a paso")
             Card {
                 ForEach(Array(Permission.allCases.enumerated()), id: \.element) { i, p in
@@ -658,14 +658,14 @@ struct PermissionsPage: View {
 
             if Permission.inputMonitoring.isGranted && !dictator.hotkeyActive {
                 HStack(spacing: 10) {
-                    Text("Permiso concedido. Si la tecla no responde, reinicia Dictador.")
+                    Text("Permiso concedido. Si la tecla no responde, reinicia Dictator.")
                         .font(.system(size: 12)).foregroundStyle(Theme.muted)
-                    Button("Reiniciar Dictador") { AppDelegate.relaunch() }.buttonStyle(PillButtonStyle(primary: true))
+                    Button("Reiniciar Dictator") { AppDelegate.relaunch() }.buttonStyle(PillButtonStyle(primary: true))
                 }
                 .padding(.top, 12)
             }
 
-            Text("Si un permiso no se activa tras concederlo (pasa a veces tras actualizar la app), quita Dictador de la lista con «−», vuelve a añadirlo y reinicia la app.")
+            Text("Si un permiso no se activa tras concederlo (pasa a veces tras actualizar la app), quita Dictator de la lista con «−», vuelve a añadirlo y reinicia la app.")
                 .font(.system(size: 12)).foregroundStyle(Theme.muted)
                 .padding(.top, 14)
         }
@@ -716,7 +716,7 @@ struct AboutPage: View {
             HStack(spacing: 18) {
                 StillFaceView().frame(width: 72, height: 72)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Dictador").font(.system(size: 26, weight: .bold)).tracking(-0.5)
+                    Text("Dictator").font(.system(size: 26, weight: .bold)).tracking(-0.5)
                     Text(L("Versión %@", AppInfo.version)).foregroundStyle(Theme.muted)
                     Text("Dictado por voz local para macOS. Habla, suelta y listo.")
                         .foregroundStyle(Theme.muted)
@@ -741,7 +741,7 @@ struct AboutPage: View {
                     Text("☕").font(.system(size: 28))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Invítame a un café").fontWeight(.semibold)
-                        Text("Dictador es gratis. Si te resulta útil, un café ayuda a mantenerlo.")
+                        Text("Dictator es gratis. Si te resulta útil, un café ayuda a mantenerlo.")
                             .font(.system(size: 12)).foregroundStyle(Theme.muted)
                     }
                     Spacer()

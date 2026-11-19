@@ -1,4 +1,4 @@
-/* English translation of Dictador. Keys are the Spanish source strings. */
+/* English translation of Dictator. Keys are the Spanish source strings. */
 
 "Grabando…" = "Recording…";
 "Transcribiendo…" = "Transcribing…";
@@ -13,9 +13,9 @@
 "Recientes" = "Recent";
 "Historial…" = "History…";
 "Ajustes…" = "Settings…";
-"Acerca de Dictador" = "About Dictador";
+"Acerca de Dictator" = "About Dictator";
 "Invítame a un café" = "Buy me a coffee";
-"Salir de Dictador" = "Quit Dictador";
+"Salir de Dictator" = "Quit Dictator";
 "(vacío)" = "(empty)";
 "Clic para copiar" = "Click to copy";
 "Micrófono" = "Microphone";
@@ -57,7 +57,7 @@
 "Habla en cualquier app. El texto aparece donde tengas el cursor." = "Speak in any app. The text appears wherever your cursor is.";
 "Atajo" = "Shortcut";
 "Tecla para dictar" = "Dictation key";
-"Funciona en cualquier app, aunque Dictador esté en segundo plano." = "Works in any app, even with Dictador in the background.";
+"Funciona en cualquier app, aunque Dictator esté en segundo plano." = "Works in any app, even with Dictator in the background.";
 "Mantener" = "Hold";
 "Mantén la tecla, habla y suelta para pegar." = "Hold the key, speak and release to paste.";
 "Toque" = "Tap";
@@ -97,7 +97,7 @@
 "Descargando modelo (%@)…" = "Downloading model (%@)…";
 "Borrar descarga (%@)" = "Delete download (%@)";
 "Descargando %@… %d %%" = "Downloading %@… %d %%";
-"Palabras que Dictador debe reconocer y correcciones automáticas." = "Words Dictador should recognize, and automatic corrections.";
+"Palabras que Dictator debe reconocer y correcciones automáticas." = "Words Dictator should recognize, and automatic corrections.";
 "Palabras clave" = "Keywords";
 "Añade nombres, marcas, jerga… y pulsa Enter" = "Add names, brands, jargon… and press Enter";
 "Reemplazos" = "Replacements";
@@ -121,11 +121,11 @@
 "Eliminar" = "Delete";
 "%.1f s de voz" = "%.1f s of speech";
 "%.2f s en transcribir" = "%.2f s to transcribe";
-"Dictador necesita tres permisos de macOS. Todo se procesa en tu Mac; nada sale de él." = "Dictador needs three macOS permissions. Everything is processed on your Mac; nothing leaves it.";
+"Dictator necesita tres permisos de macOS. Todo se procesa en tu Mac; nada sale de él." = "Dictator needs three macOS permissions. Everything is processed on your Mac; nothing leaves it.";
 "Paso a paso" = "Step by step";
-"Permiso concedido. Si la tecla no responde, reinicia Dictador." = "Permission granted. If the key doesn't respond, restart Dictador.";
-"Reiniciar Dictador" = "Restart Dictador";
-"Si un permiso no se activa tras concederlo (pasa a veces tras actualizar la app), quita Dictador de la lista con «−», vuelve a añadirlo y reinicia la app." = "If a permission doesn't take effect after granting it (it sometimes happens after updating the app), remove Dictador from the list with “−”, add it again and restart the app.";
+"Permiso concedido. Si la tecla no responde, reinicia Dictator." = "Permission granted. If the key doesn't respond, restart Dictator.";
+"Reiniciar Dictator" = "Restart Dictator";
+"Si un permiso no se activa tras concederlo (pasa a veces tras actualizar la app), quita Dictator de la lista con «−», vuelve a añadirlo y reinicia la app." = "If a permission doesn't take effect after granting it (it sometimes happens after updating the app), remove Dictator from the list with “−”, add it again and restart the app.";
 "Concedido" = "Granted";
 "Conceder…" = "Grant…";
 "Versión %@" = "Version %@";
@@ -138,10 +138,10 @@
 "Privacidad" = "Privacy";
 "La voz se transcribe en tu Mac con Whisper. Sin cuentas, sin nube, sin analíticas." = "Your voice is transcribed on your Mac with Whisper. No accounts, no cloud, no analytics.";
 "¿Te ahorra tiempo?" = "Saving you time?";
-"Dictador es gratis. Si te resulta útil, un café ayuda a mantenerlo." = "Dictador is free. If you find it useful, a coffee helps keep it going.";
+"Dictator es gratis. Si te resulta útil, un café ayuda a mantenerlo." = "Dictator is free. If you find it useful, a coffee helps keep it going.";
 "Transcripción con WhisperKit (Argmax, MIT) y los modelos Whisper de OpenAI (MIT)." = "Transcription with WhisperKit (Argmax, MIT) and OpenAI's Whisper models (MIT).";
 "El modelo aún no está cargado" = "The model isn't loaded yet";
-"Ocultar Dictador" = "Hide Dictador";
+"Ocultar Dictator" = "Hide Dictator";
 "Edición" = "Edit";
 "Deshacer" = "Undo";
 "Rehacer" = "Redo";

@@ -29,7 +29,7 @@ final class Recorder: @unchecked Sendable {
     static let sampleRate: Double = 16_000
 
     let meter = LevelMeter()
-    private let queue = DispatchQueue(label: "dictador.recorder")
+    private let queue = DispatchQueue(label: "dictator.recorder")
     private let lock = NSLock()
     private var samples: [Float] = []
     private var engine: AVAudioEngine?

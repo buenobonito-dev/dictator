@@ -7,7 +7,7 @@ import WhisperKit
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settings: SettingsStore!
     private var history: HistoryStore!
-    private var dictator: Dictator!
+    private var dictator: DictationController!
     private var menuBar: MenuBarController!
     private var hud: RecorderHUD!
     private let nav = SettingsNavigation()
@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         settings = SettingsStore()
         history = HistoryStore(importLegacy: settings.isFirstRun)
-        dictator = Dictator(settings: settings, history: history)
+        dictator = DictationController(settings: settings, history: history)
         hud = RecorderHUD(meter: dictator.recorder.meter)
         menuBar = MenuBarController(dictator: dictator) { [weak self] tab in self?.showSettings(tab) }
         installMainMenu()
@@ -68,13 +68,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 880, height: 620),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
-            w.title = "Dictador"
+            w.title = "Dictator"
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: root)
             w.minSize = NSSize(width: 760, height: 520)
             w.center()
-            w.setFrameAutosaveName("DictadorSettings")
+            w.setFrameAutosaveName("DictatorSettings")
             w.delegate = self
             window = w
         }
@@ -96,12 +96,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem()
         main.addItem(appItem)
-        let app = NSMenu(title: "Dictador")
-        app.addItem(withTitle: L("Acerca de Dictador"), action: #selector(showAbout), keyEquivalent: "").target = self
+        let app = NSMenu(title: "Dictator")
+        app.addItem(withTitle: L("Acerca de Dictator"), action: #selector(showAbout), keyEquivalent: "").target = self
         app.addItem(withTitle: L("Ajustes…"), action: #selector(showGeneral), keyEquivalent: ",").target = self
         app.addItem(.separator())
-        app.addItem(withTitle: L("Ocultar Dictador"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        app.addItem(withTitle: L("Salir de Dictador"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: L("Ocultar Dictator"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: L("Salir de Dictator"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = app
 
         let editItem = NSMenuItem()
@@ -235,7 +235,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 }
 
 // MARK: - Modo línea de órdenes (diagnóstico)
-//   Dictador --transcribe audio.wav [--language es] [--model <id>]
+//   Dictator --transcribe audio.wav [--language es] [--model <id>]
 
 func runCommandLine(_ args: [String]) async -> Int32 {
     guard let i = args.firstIndex(of: "--transcribe"), i + 1 < args.count else { return 2 }

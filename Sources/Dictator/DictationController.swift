@@ -4,7 +4,7 @@ import Foundation
 
 /// Estado y lógica central: tecla → grabar → transcribir → pegar.
 @MainActor
-final class Dictator: ObservableObject {
+final class DictationController: ObservableObject {
     enum ModelState: Equatable {
         case idle
         case downloading(Double)
@@ -106,7 +106,7 @@ final class Dictator: ObservableObject {
             } catch {
                 guard settings.value.model == model else { return }
                 modelState = .failed(error.localizedDescription)
-                NSLog("Dictador: error cargando modelo: \(error)")
+                NSLog("Dictator: error cargando modelo: \(error)")
             }
         }
     }
