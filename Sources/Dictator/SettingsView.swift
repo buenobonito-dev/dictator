@@ -216,17 +216,8 @@ struct GeneralPage: View {
                     .pickerStyle(.segmented).labelsHidden().frame(width: 150)
                 }
                 .disabled(settings.value.indicatorVisibility == .never)
-                Row(title: "Posición",
-                    detail: settings.value.indicatorPosition == .custom ? "Pulsa «Colocar» y arrástralo donde no te moleste." : nil,
-                    divider: false) {
+                Row(title: "Posición", divider: settings.value.indicatorPosition == .custom) {
                     HStack(spacing: 8) {
-                        if settings.value.indicatorPosition == .custom {
-                            Button(placing ? L("Listo") : L("Colocar")) {
-                                if placing { RecorderHUD.shared?.endPlacement() } else { RecorderHUD.shared?.beginPlacement() }
-                                placing.toggle()
-                            }
-                            .buttonStyle(PillButtonStyle(primary: placing))
-                        }
                         Picker("", selection: Binding(get: { settings.value.indicatorPosition }, set: { p in
                             settings.value.indicatorPosition = p
                             if p == .custom, !placing {
@@ -241,6 +232,18 @@ struct GeneralPage: View {
                     }
                 }
                 .disabled(settings.value.indicatorVisibility == .never)
+                if settings.value.indicatorPosition == .custom {
+                    Row(title: placing ? "Arrastra a Dictator a su sitio" : "Colocar a mano",
+                        detail: placing ? "Cuando esté donde no moleste, pulsa Listo." : "Llévalo a cualquier parte de la pantalla.",
+                        divider: false) {
+                        Button(placing ? L("Listo") : L("Colocar")) {
+                            if placing { RecorderHUD.shared?.endPlacement() } else { RecorderHUD.shared?.beginPlacement() }
+                            placing.toggle()
+                        }
+                        .buttonStyle(PillButtonStyle(primary: true))
+                        .fixedSize()
+                    }
+                }
             }
 
             SectionTitle("Comportamiento")
@@ -254,7 +257,7 @@ struct GeneralPage: View {
                 Row(title: "Restaurar portapapeles") {
                     Toggle("", isOn: $settings.value.restoreClipboard).toggleStyle(AccentToggleStyle())
                 }
-                Row(title: "Mostrar en el Dock") {
+                Row(title: "Mostrar siempre en el Dock", detail: "Si no, solo aparece con esta ventana abierta.") {
                     Toggle("", isOn: $settings.value.showInDock).toggleStyle(AccentToggleStyle())
                 }
                 Row(title: "Abrir al iniciar sesión",

@@ -150,10 +150,10 @@ struct Settings: Codable, Equatable {
     var indicatorStyle: IndicatorStyle = .face
     var indicatorPosition: IndicatorPosition = .bottom
     var indicatorVisibility: IndicatorVisibility = .always
-    /// Posición libre: origen del indicador como fracción de la pantalla (0…1).
+    /// Posición libre: centro de la carita como fracción de la pantalla (0…1).
     var indicatorCustomX: Double = 0.5
-    var indicatorCustomY: Double = 0.1
-    var showInDock = true
+    var indicatorCustomY: Double = 0.08
+    var showInDock = false   // si no, solo con la ventana de ajustes abierta
     var onboardingDone = false
 
     init() {}

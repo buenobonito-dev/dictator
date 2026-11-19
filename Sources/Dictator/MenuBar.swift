@@ -4,7 +4,8 @@ import Combine
 /// Icono y menú de la barra de menús.
 @MainActor
 final class MenuBarController: NSObject, NSMenuDelegate {
-    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private let item: NSStatusItem
+    static let autosaveName = "DictatorStatusItem"
     private let dictator: DictationController
     private let openSettings: (SettingsTab) -> Void
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
@@ -16,6 +17,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     init(dictator: DictationController, openSettings: @escaping (SettingsTab) -> Void) {
         self.dictator = dictator
         self.openSettings = openSettings
+        // Los iconos nuevos entran por la izquierda y, con la barra llena, acaban detrás del notch.
+        // Pedimos a macOS que coloque el de Dictator cerca de los del sistema (a la derecha).
+        let key = "NSStatusItem Preferred Position \(Self.autosaveName)"
+        if UserDefaults.standard.object(forKey: key) == nil { UserDefaults.standard.set(230, forKey: key) }
+        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.autosaveName = Self.autosaveName
         super.init()
 
         let menu = NSMenu()

@@ -289,20 +289,27 @@ struct IndicatorView: View {
         }
         .overlay {
             if model.placing {
-                ZStack(alignment: .bottom) {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.accent.opacity(0.08)))
+                // solo un aro alrededor de la carita (o la píldora), nada más
+                VStack(spacing: 4) {
+                    Group {
+                        if model.style == .face {
+                            Circle().strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                                .frame(width: 40, height: 40)
+                        } else {
+                            Capsule().strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                                .frame(width: 72, height: 34)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { _ in onDrag?(.changed) }
+                        .onEnded { _ in onDrag?(.ended) })
                     Text(L("Arrástrame"))
-                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
-                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(Capsule().fill(Theme.accent))
-                        .padding(.bottom, 4)
                 }
-                .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { _ in onDrag?(.changed) }
-                    .onEnded { _ in onDrag?(.ended) })
+                .offset(y: 8)
             }
         }
     }
@@ -473,10 +480,10 @@ final class RecorderHUD {
         guard model.placing else { return }
         model.placing = false
         panel.ignoresMouseEvents = true
-        if let f = NSScreen.screens.first?.visibleFrame {
-            let o = panel.frame.origin, s = panel.frame.size
-            custom = (x: max(0, min(1, (o.x - f.minX) / max(1, f.width - s.width))),
-                      y: max(0, min(1, (o.y - f.minY) / max(1, f.height - s.height))))
+        if let f = NSScreen.screens.first?.frame {
+            let c = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+            custom = (x: max(0, min(1, (c.x - f.minX) / f.width)),
+                      y: max(0, min(1, (c.y - f.minY) / f.height)))
             onPlaced?(custom.x, custom.y)
         }
     }
@@ -488,9 +495,11 @@ final class RecorderHUD {
             if dragStart == nil { dragStart = (mouse, panel.frame.origin) }
             guard let st = dragStart else { return }
             var o = NSPoint(x: st.origin.x + mouse.x - st.mouse.x, y: st.origin.y + mouse.y - st.mouse.y)
-            if let f = NSScreen.screens.first?.visibleFrame {
-                o.x = max(f.minX, min(f.maxX - panel.frame.width, o.x))
-                o.y = max(f.minY, min(f.maxY - panel.frame.height, o.y))
+            if let f = NSScreen.screens.first?.frame {
+                // limita el centro (la carita), no la ventana invisible que la rodea
+                let hw = panel.frame.width / 2, hh = panel.frame.height / 2, edge: CGFloat = 16
+                o.x = max(f.minX + edge - hw, min(f.maxX - edge - hw, o.x))
+                o.y = max(f.minY + edge - hh, min(f.maxY - edge - hh, o.y))
             }
             panel.setFrameOrigin(o)
         case .ended:
@@ -549,8 +558,9 @@ final class RecorderHUD {
         case .top: panel.setFrameOrigin(NSPoint(x: f.midX - s.width / 2, y: f.maxY - s.height))
         case .bottom: panel.setFrameOrigin(NSPoint(x: f.midX - s.width / 2, y: f.minY + 4))
         case .custom:
-            panel.setFrameOrigin(NSPoint(x: f.minX + custom.x * (f.width - s.width),
-                                         y: f.minY + custom.y * (f.height - s.height)))
+            let full = screen.frame
+            panel.setFrameOrigin(NSPoint(x: full.minX + custom.x * full.width - s.width / 2,
+                                         y: full.minY + custom.y * full.height - s.height / 2))
         }
     }
 }

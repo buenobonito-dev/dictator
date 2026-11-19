@@ -226,3 +226,9 @@
 "Pulsa «Colocar» y arrástralo donde no te moleste." = "Press “Place” and drag it somewhere out of the way.";
 "El dictado de macOS también se activa pulsando esta tecla dos veces, así que puede saltar a la vez que Dictator. Cambia su atajo en Teclado → Dictado (por ejemplo a «Pulsar 🌐») o desactívalo." = "macOS Dictation also starts when you press this key twice, so it can pop up together with Dictator. Change its shortcut in Keyboard → Dictation (e.g. to “Press 🌐”) or turn it off.";
 "Abrir ajustes de Teclado" = "Open Keyboard Settings";
+"Mostrar siempre en el Dock" = "Always show in Dock";
+"Si no, solo aparece con esta ventana abierta." = "Otherwise it only shows while this window is open.";
+"Arrastra a Dictator a su sitio" = "Drag Dictator into place";
+"Cuando esté donde no moleste, pulsa Listo." = "When it's out of the way, press Done.";
+"Colocar a mano" = "Place by hand";
+"Llévalo a cualquier parte de la pantalla." = "Put it anywhere on the screen.";
