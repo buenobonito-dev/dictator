@@ -61,16 +61,16 @@ struct WhisperModel: Identifiable, Hashable {
 
     static let all: [WhisperModel] = [
         .init(id: "openai_whisper-large-v3-v20240930_turbo_632MB", name: "Turbo",
-              detail: "Recomendado. Large v3 Turbo comprimido: casi la misma precisión, mucho más ligero.",
+              detail: "Casi la máxima precisión, y ligero.",
               size: "632 MB", speed: 4, accuracy: 4),
         .init(id: "openai_whisper-large-v3-v20240930_turbo", name: "Turbo completo",
-              detail: "Large v3 Turbo sin comprimir. Un pelín más preciso, ocupa más.",
+              detail: "Un pelín más preciso, ocupa más.",
               size: "1,6 GB", speed: 4, accuracy: 5),
         .init(id: "openai_whisper-small_216MB", name: "Small",
-              detail: "Rápido y ligero. Bien para frases cortas.",
+              detail: "Rápido, para frases cortas.",
               size: "216 MB", speed: 5, accuracy: 2),
         .init(id: "openai_whisper-base", name: "Base",
-              detail: "El más pequeño. Para Macs con poca memoria.",
+              detail: "El más pequeño.",
               size: "145 MB", speed: 5, accuracy: 1),
     ]
 

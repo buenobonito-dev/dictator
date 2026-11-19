@@ -52,13 +52,13 @@ struct Row<Trailing: View>: View {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L(title)).foregroundStyle(Theme.text)
-                    if let detail { Text(L(detail)).font(.system(size: 12)).foregroundStyle(Theme.muted) }
+                    if let detail { Text(L(detail)).font(.system(size: 11)).foregroundStyle(Theme.muted) }
                 }
                 Spacer(minLength: 8)
                 trailing
             }
-            .padding(.horizontal, 16).padding(.vertical, 12)
-            .frame(minHeight: 48)
+            .padding(.horizontal, 14).padding(.vertical, 7)
+            .frame(minHeight: 36)
             if divider { Rectangle().fill(Theme.line).frame(height: 1) }
         }
     }
@@ -71,7 +71,7 @@ struct SectionTitle: View {
         Text(L(text).uppercased())
             .font(.system(size: 11, weight: .semibold)).tracking(0.6)
             .foregroundStyle(Theme.muted)
-            .padding(.leading, 4).padding(.top, 22).padding(.bottom, 6)
+            .padding(.leading, 4).padding(.top, 14).padding(.bottom, 5)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -81,11 +81,11 @@ struct PageHeader: View {
     let subtitle: String
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(L(title)).font(.system(size: 22, weight: .bold)).tracking(-0.4)
-            Text(L(subtitle)).foregroundStyle(Theme.muted)
+            Text(L(title)).font(.system(size: 19, weight: .bold)).tracking(-0.3)
+            Text(L(subtitle)).font(.system(size: 12)).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.bottom, 6)
+        .padding(.bottom, 2)
     }
 }
 
@@ -93,9 +93,9 @@ struct AccentToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         RoundedRectangle(cornerRadius: 11)
             .fill(configuration.isOn ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.faint.opacity(0.55)))
-            .frame(width: 38, height: 22)
+            .frame(width: 32, height: 19)
             .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                Circle().fill(.white).frame(width: 18, height: 18).padding(2)
+                Circle().fill(.white).frame(width: 15, height: 15).padding(2)
                     .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
             }
             .animation(.easeOut(duration: 0.18), value: configuration.isOn)

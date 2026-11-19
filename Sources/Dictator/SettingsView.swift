@@ -55,13 +55,13 @@ struct SettingsRootView: View {
                 }
                 .frame(maxWidth: 640, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 34).padding(.top, 28).padding(.bottom, 40)
+                .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 20)
             }
             .background(Theme.bg)
         }
         .foregroundStyle(Theme.text)
         .font(.system(size: 13))
-        .frame(minWidth: 760, minHeight: 520)
+        .frame(minWidth: 640, minHeight: 460)
         .overlay(alignment: .bottom) { Toast(message: $dictator.lastMessage) }
     }
 
@@ -71,17 +71,17 @@ struct SettingsRootView: View {
                 StillFaceView().frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Dictator").font(.system(size: 15, weight: .bold))
-                    Text("Voz a texto, en local").font(.system(size: 11)).foregroundStyle(Theme.muted)
+                    Text("Voz a texto, en local").font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
             }
-            .padding(.horizontal, 8).padding(.bottom, 18)
+            .padding(.horizontal, 6).padding(.bottom, 12)
 
             ForEach(SettingsTab.allCases) { tab in
                 let active = nav.tab == tab
                 Button { nav.tab = tab } label: {
                     HStack(spacing: 10) {
                         Image(systemName: tab.symbol).frame(width: 16)
-                        Text(tab.title)
+                        Text(tab.title).lineLimit(1)
                         Spacer()
                         if tab == .permissions && !Permission.allGranted {
                             Circle().fill(Theme.accent).frame(width: 7, height: 7)
@@ -89,8 +89,8 @@ struct SettingsRootView: View {
                     }
                     .font(.system(size: 13, weight: active ? .semibold : .regular))
                     .foregroundStyle(active ? Theme.accent : Theme.text)
-                    .padding(.horizontal, 10).padding(.vertical, 7)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(active ? Theme.accentSoft : .clear))
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(active ? Theme.accentSoft : .clear))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -113,7 +113,7 @@ struct SettingsRootView: View {
             StatusBadge(dictator: dictator)
         }
         .padding(.horizontal, 12).padding(.vertical, 18)
-        .frame(width: 210)
+        .frame(width: 208)
         .background(Theme.side)
     }
 }
@@ -173,7 +173,7 @@ struct GeneralPage: View {
 
             SectionTitle("Atajo")
             Card {
-                Row(title: "Tecla para dictar", detail: "Funciona en cualquier app, aunque Dictator esté en segundo plano.",
+                Row(title: "Tecla para dictar", detail: "Mantén y suelta para pegar · Toque: manos libres · esc: cancelar",
                     divider: false) {
                     Picker("", selection: $settings.value.hotkey) {
                         ForEach(Hotkey.allCases) { Text($0.label).tag($0) }
@@ -181,28 +181,22 @@ struct GeneralPage: View {
                     .labelsHidden().frame(width: 190)
                 }
             }
-            HStack(spacing: 10) {
-                HowTo(title: "Mantener", text: "Mantén la tecla, habla y suelta para pegar.")
-                HowTo(title: "Toque", text: "Un toque empieza a grabar sin manos. Otro toque termina.")
-                HowTo(keycap: "esc", text: "Cancela la grabación en curso.")
-            }
-            .padding(.top, 10)
 
             SectionTitle("Comportamiento")
             Card {
-                Row(title: "Pulsar Enter después de pegar", detail: "Envía el mensaje directamente (ideal para chats).") {
+                Row(title: "Pulsar Enter después de pegar", detail: "Ideal para chats.") {
                     Toggle("", isOn: $settings.value.autoEnter).toggleStyle(AccentToggleStyle())
                 }
-                Row(title: "Mostrar mini grabador", detail: "La cara del dictador flota mientras grabas; el bigote crece con tu voz.") {
+                Row(title: "Mostrar la cara mientras grabas") {
                     Toggle("", isOn: $settings.value.showRecorder).toggleStyle(AccentToggleStyle())
                 }
                 Row(title: "Sonidos") {
                     Toggle("", isOn: $settings.value.sounds).toggleStyle(AccentToggleStyle())
                 }
-                Row(title: "Restaurar portapapeles", detail: "Tras pegar, vuelve a dejar lo que tenías copiado.") {
+                Row(title: "Restaurar portapapeles") {
                     Toggle("", isOn: $settings.value.restoreClipboard).toggleStyle(AccentToggleStyle())
                 }
-                Row(title: "Mostrar en el Dock", detail: "Haz clic en el icono del Dock para abrir estos ajustes.") {
+                Row(title: "Mostrar en el Dock") {
                     Toggle("", isOn: $settings.value.showInDock).toggleStyle(AccentToggleStyle())
                 }
                 Row(title: "Abrir al iniciar sesión",
@@ -218,12 +212,12 @@ struct GeneralPage: View {
             }
 
             SectionTitle("Tu uso")
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Stat(value: history.totalWords.formatted(), label: "palabras dictadas")
-                Stat(value: history.items.count.formatted(), label: "transcripciones")
+                Stat(value: history.items.count.formatted(), label: "dictados")
                 let m = history.minutesSaved
                 Stat(value: m < 60 ? "\(Int(m.rounded())) min" : String(format: "%.1f h", m / 60),
-                     label: "ahorrados frente a teclear")
+                     label: "ahorrados")
             }
         }
         .onAppear { launchAtLogin = LoginItem.isEnabled }
@@ -264,11 +258,11 @@ struct Stat: View {
     let label: String
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.system(size: 22, weight: .bold)).tracking(-0.4)
+            Text(value).font(.system(size: 17, weight: .bold)).tracking(-0.3)
                 .foregroundStyle(Theme.gradient)
             Text(L(label)).font(.system(size: 12)).foregroundStyle(Theme.muted)
         }
-        .padding(.horizontal, 16).padding(.vertical, 14)
+        .padding(.horizontal, 12).padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -298,7 +292,7 @@ struct ModelPage: View {
 
             SectionTitle("Idioma")
             Card {
-                Row(title: "Idioma de dictado", detail: "Fíjalo si siempre hablas el mismo: es algo más rápido y preciso.",
+                Row(title: "Idioma de dictado", detail: "Fíjalo si siempre hablas el mismo.",
                     divider: false) {
                     Picker("", selection: $settings.value.language) {
                         ForEach(languages, id: \.name) { Text(L($0.name)).tag($0.code) }
@@ -307,28 +301,28 @@ struct ModelPage: View {
                 }
             }
 
-            SectionTitle("Estilo de escritura")
+            SectionTitle("Estilo")
             Card {
-                Row(title: "Usar frase de estilo",
-                    detail: "¿Dictator puntúa mal, mezcla idiomas o no escribe con tu tono? Escribe abajo una frase de ejemplo tal como te gustaría que quedara tu texto: Whisper imitará su idioma, puntuación y estilo. Para nombres propios y jerga, usa mejor Vocabulario. Actívala solo si te hace falta: añade unas décimas a cada dictado.",
+                Row(title: "Frase de estilo",
+                    detail: "Opcional. Whisper imita cómo está escrita. Añade unas décimas.",
                     divider: false) {
                     Toggle("", isOn: $settings.value.useStylePrompt).toggleStyle(AccentToggleStyle())
                 }
                 TextEditor(text: $settings.value.initialPrompt)
                     .scrollContentBackground(.hidden)
                     .font(.system(size: 13))
-                    .frame(minHeight: 54)
-                    .padding(6)
+                    .frame(minHeight: 36)
+                    .padding(4)
                     .background(RoundedRectangle(cornerRadius: 7).fill(Theme.input))
                     .overlay(alignment: .topLeading) {
                         if settings.value.initialPrompt.isEmpty {
-                            Text("Ej.: Hola, ¿qué tal? Te escribo para contarte que mañana no podré ir a la reunión.")
+                            Text("Ej.: Hola, ¿qué tal? Te escribo para…")
                                 .font(.system(size: 13)).foregroundStyle(Theme.faint)
                                 .padding(.horizontal, 11).padding(.vertical, 6)
                                 .allowsHitTesting(false)
                         }
                     }
-                    .padding(.horizontal, 16).padding(.bottom, 16)
+                    .padding(.horizontal, 14).padding(.bottom, 12)
                     .disabled(!settings.value.useStylePrompt)
                     .opacity(settings.value.useStylePrompt ? 1 : 0.45)
             }
@@ -381,7 +375,7 @@ struct ModelPage: View {
                     Meter(label: "Precisión", value: m.accuracy)
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 14)
+            .padding(.horizontal, 14).padding(.vertical, 9)
             .contentShape(Rectangle())
             .onTapGesture {
                 guard !selected else { return }
@@ -647,37 +641,76 @@ struct HistoryRow: View {
     }
 }
 
-// MARK: - Permisos (onboarding)
+// MARK: - Permisos (onboarding guiado)
 
 struct PermissionsPage: View {
     @ObservedObject var dictator: DictationController
     @ViewState private var tick = 0
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    @ViewState private var showHelp = false
+    @ViewState private var tryText = ""
+    private let timer = Timer.publish(every: 0.7, on: .main, in: .common).autoconnect()
+
+    private var current: Permission? { Permission.allCases.first { !$0.isGranted } }
+    private var doneCount: Int { Permission.allCases.filter(\.isGranted).count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: "Permisos",
-                       subtitle: "Dictator necesita tres permisos de macOS. Todo se procesa en tu Mac; nada sale de él.")
-            SectionTitle("Paso a paso")
+            PageHeader(title: "Permisos", subtitle: "Tres permisos y listo. Todo se queda en tu Mac.")
+
+            // progreso
+            HStack(spacing: 8) {
+                ForEach(0..<3, id: \.self) { i in
+                    Capsule().fill(i < doneCount ? Theme.accent : Theme.line).frame(height: 5)
+                }
+                Text(L("%d de 3", doneCount)).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.muted)
+                    .fixedSize()
+            }
+            .padding(.top, 12).padding(.bottom, 10)
+
             Card {
                 ForEach(Array(Permission.allCases.enumerated()), id: \.element) { i, p in
-                    PermissionRow(index: i + 1, permission: p, last: i == Permission.allCases.count - 1)
+                    PermissionStep(index: i + 1, permission: p, isCurrent: p == current,
+                                   last: i == Permission.allCases.count - 1) {
+                        PermissionGuide.shared.show(for: p) { tick += 1 }
+                    }
                 }
             }
             .id(tick)
 
-            if Permission.inputMonitoring.isGranted && !dictator.hotkeyActive {
-                HStack(spacing: 10) {
-                    Text("Permiso concedido. Si la tecla no responde, reinicia Dictator.")
-                        .font(.system(size: 12)).foregroundStyle(Theme.muted)
-                    Button("Reiniciar Dictator") { AppDelegate.relaunch() }.buttonStyle(PillButtonStyle(primary: true))
+            if current == nil {
+                Card {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.green)
+                            Text("¡Todo listo! Pruébalo aquí:").fontWeight(.semibold)
+                        }
+                        Text(L("Haz clic en el cuadro, mantén %@ y habla.", dictator.settings.value.hotkey.shortLabel))
+                            .font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        TextField("", text: $tryText, axis: .vertical).field().lineLimit(2...4)
+                    }
+                    .padding(14)
                 }
                 .padding(.top, 12)
             }
 
-            Text("Si un permiso no se activa tras concederlo (pasa a veces tras actualizar la app), quita Dictator de la lista con «−», vuelve a añadirlo y reinicia la app.")
-                .font(.system(size: 12)).foregroundStyle(Theme.muted)
-                .padding(.top, 14)
+            // ayuda plegada
+            DisclosureGroup(isExpanded: $showHelp) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Si un permiso aparece activado pero no funciona (pasa al actualizar la app), repáralo: Dictator borra su registro antiguo y te lo vuelve a pedir.")
+                        .font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Reparar permisos") {
+                        PermissionRepair.reset()
+                        tick += 1
+                        if let p = current { PermissionGuide.shared.show(for: p) { tick += 1 } }
+                    }
+                    .buttonStyle(PillButtonStyle())
+                }
+                .padding(.top, 6)
+            } label: {
+                Text("¿Algo no funciona?").font(.system(size: 12)).foregroundStyle(Theme.muted)
+            }
+            .padding(.top, 14)
         }
         .onReceive(timer) { _ in
             tick += 1
@@ -686,33 +719,44 @@ struct PermissionsPage: View {
     }
 }
 
-struct PermissionRow: View {
+struct PermissionStep: View {
     let index: Int
     let permission: Permission
+    let isCurrent: Bool
     let last: Bool
+    let action: () -> Void
 
     var body: some View {
         let granted = permission.isGranted
         VStack(spacing: 0) {
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 ZStack {
-                    Circle().fill(granted ? Theme.green.opacity(0.15) : Theme.accentSoft).frame(width: 32, height: 32)
-                    Image(systemName: granted ? "checkmark" : permission.symbol)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(granted ? Theme.green : Theme.accent)
+                    Circle().fill(granted ? Theme.green.opacity(0.15) : isCurrent ? Theme.accentSoft : Theme.hover)
+                        .frame(width: 28, height: 28)
+                    if granted {
+                        Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.green)
+                    } else {
+                        Text("\(index)").font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(isCurrent ? Theme.accent : Theme.faint)
+                    }
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(index). " + permission.title).fontWeight(.semibold)
-                    Text(permission.explanation).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(permission.title).fontWeight(.semibold)
+                    if isCurrent || !granted {
+                        Text(permission.explanation).font(.system(size: 11)).foregroundStyle(Theme.muted)
+                    }
                 }
                 Spacer()
                 if granted {
-                    Text("Concedido").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.green)
-                } else {
-                    Button("Conceder…") { permission.request() }.buttonStyle(PillButtonStyle(primary: true))
+                    Text("Concedido").font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.green)
+                } else if isCurrent {
+                    Button(permission == .microphone ? L("Permitir") : L("Abrir Ajustes"), action: action)
+                        .buttonStyle(PillButtonStyle(primary: true))
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 12)
+            .padding(.horizontal, 14).padding(.vertical, isCurrent ? 12 : 8)
+            .opacity(granted || isCurrent ? 1 : 0.5)
+            .background(isCurrent ? Theme.accentSoft.opacity(0.35) : .clear)
             if !last { Rectangle().fill(Theme.line).frame(height: 1) }
         }
     }
@@ -724,7 +768,7 @@ struct AboutPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 18) {
-                StillFaceView().frame(width: 72, height: 72)
+                StillFaceView().frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Dictator").font(.system(size: 26, weight: .bold)).tracking(-0.5)
                     Text(L("Versión %@", AppInfo.version)).foregroundStyle(Theme.muted)

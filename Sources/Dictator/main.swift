@@ -65,16 +65,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let tab { nav.tab = tab }
         if window == nil {
             let root = SettingsRootView(nav: nav, dictator: dictator, settings: settings, history: history)
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 880, height: 620),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 540),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
             w.title = "Dictator"
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: root)
-            w.minSize = NSSize(width: 760, height: 520)
+            w.minSize = NSSize(width: 640, height: 460)
             w.center()
-            w.setFrameAutosaveName("DictatorSettings")
+            w.setFrameAutosaveName("DictatorSettings2")   // tamaño nuevo, más compacto
             w.delegate = self
             window = w
         }
@@ -132,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         showSettings(.general)
         window?.setFrameAutosaveName("")      // las capturas no deben cambiar el tamaño guardado
         if let h = ProcessInfo.processInfo.environment["DICTATOR_SNAPSHOT_HEIGHT"].flatMap(Double.init) {
-            window?.setContentSize(NSSize(width: 880, height: h))
+            window?.setContentSize(NSSize(width: 720, height: h))
         }
         func save(_ view: NSView, _ name: String) {
             view.layoutSubtreeIfNeeded()
