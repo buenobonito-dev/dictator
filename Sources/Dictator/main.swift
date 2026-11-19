@@ -130,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func snapshot(to dir: URL) {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         showSettings(.general)
+        window?.setFrameAutosaveName("")      // las capturas no deben cambiar el tamaño guardado
         if let h = ProcessInfo.processInfo.environment["DICTATOR_SNAPSHOT_HEIGHT"].flatMap(Double.init) {
             window?.setContentSize(NSSize(width: 880, height: h))
         }
