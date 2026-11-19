@@ -1,10 +1,12 @@
 import CoreML
+import FluidAudio
 import Foundation
 import WhisperKit
 
 /// Envuelve WhisperKit: descarga (con progreso), carga y transcripción. Todo local.
 actor Transcriber {
     private var whisper: WhisperKit?
+    private var parakeet: AsrManager?
     private(set) var loadedModel: String?
     private var prefillFilter: PromptPrefillFilter?
 
@@ -19,7 +21,15 @@ actor Transcriber {
         return needed.allSatisfy { fm.fileExists(atPath: folder.appendingPathComponent($0).path) } ? folder : nil
     }
 
-    nonisolated static func isDownloaded(_ model: String) -> Bool { localFolder(for: model) != nil }
+    nonisolated static func isDownloaded(_ model: String) -> Bool {
+        if model == "parakeet-ultra" { return AsrModels.modelsExist(at: parakeetRepo, version: .ultra) }
+        return localFolder(for: model) != nil
+    }
+
+    /// Carpeta del repositorio de Parakeet Ultra (FluidAudio).
+    nonisolated static var parakeetRepo: URL {
+        ModelStorage.parakeetFolder.appendingPathComponent(parakeetUltraFolderName, isDirectory: true)
+    }
 
     nonisolated static func delete(_ model: String) throws { try ModelStorage.delete(model) }
 
@@ -28,9 +38,30 @@ actor Transcriber {
     /// Descarga (si hace falta) y carga el modelo. La primera carga compila el modelo
     /// para el Neural Engine y puede tardar un par de minutos.
     func load(model: String, progress: @escaping @Sendable (Phase) -> Void) async throws {
-        if loadedModel == model, whisper != nil { return }
+        if loadedModel == model, whisper != nil || parakeet != nil { return }
         whisper = nil
+        parakeet = nil
         loadedModel = nil
+
+        if model == "parakeet-ultra" {
+            let dir = Self.parakeetRepo
+            if !Self.isDownloaded(model) {
+                progress(.downloading(0))
+                _ = try await AsrModels.download(to: dir, version: .ultra) { p in
+                    progress(.downloading(p.fractionCompleted))
+                }
+                URLCache.shared.removeAllCachedResponses()
+            }
+            progress(.loading)
+            let models = try await AsrModels.load(from: dir, version: .ultra)
+            let manager = AsrManager()
+            try await manager.loadModels(models)
+            var state = try TdtDecoderState()
+            _ = try? await manager.transcribe([Float](repeating: 0, count: 16_000), decoderState: &state)
+            parakeet = manager
+            loadedModel = model
+            return
+        }
 
         var folder = Self.localFolder(for: model)
         if folder == nil {
@@ -67,6 +98,14 @@ actor Transcriber {
     }
 
     func transcribe(_ audio: [Float], language: String?, prompt: String?) async throws -> String {
+        if let parakeet {
+            // Parakeet necesita al menos ~1 s de audio.
+            let samples = audio.count < 16_000 ? audio + [Float](repeating: 0, count: 16_000 - audio.count) : audio
+            var state = try TdtDecoderState()
+            let lang = language.flatMap { ParakeetLanguage(rawValue: $0) }
+            let result = try await parakeet.transcribe(samples, decoderState: &state, language: lang)
+            return result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         guard let w = whisper else { throw NSError(domain: "Dictator", code: 1,
             userInfo: [NSLocalizedDescriptionKey: L("El modelo aún no está cargado")]) }
         var options = DecodingOptions(

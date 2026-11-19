@@ -157,11 +157,17 @@ final class DictationController: ObservableObject {
         recMode = mode
         recording = true
         let s = settings.value
-        let session = StreamingSession(transcriber: transcriber, language: s.language,
-                                       prompt: TextTools.prompt(initial: s.activeStylePrompt, vocabulary: s.vocabulary))
-        self.session = session
-        let recorder = recorder
-        Task { await session.start(snapshot: { recorder.snapshot() }) }
+        // Transcribir mientras hablas solo compensa con Whisper: Parakeet transcribe
+        // 20 s de voz en ~0,15 s y da mejor resultado con el audio entero.
+        if WhisperModel.named(s.model).engine == .whisper {
+            let session = StreamingSession(transcriber: transcriber, language: s.language,
+                                           prompt: TextTools.prompt(initial: s.activeStylePrompt, vocabulary: s.vocabulary))
+            self.session = session
+            let recorder = recorder
+            Task { await session.start(snapshot: { recorder.snapshot() }) }
+        } else {
+            session = nil
+        }
         recorder.start { [weak self] msg in
             MainActor.assumeIsolated {
                 guard let self else { return }

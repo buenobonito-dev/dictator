@@ -284,7 +284,7 @@ struct ModelPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Modelo e idioma",
-                       subtitle: "Whisper se ejecuta en tu Mac. Tu voz nunca sale del ordenador.")
+                       subtitle: "Todo se ejecuta en tu Mac. Tu voz nunca sale del ordenador.")
             SectionTitle("Modelo de voz")
             Card {
                 ForEach(Array(WhisperModel.all.enumerated()), id: \.element.id) { i, m in
@@ -315,6 +315,9 @@ struct ModelPage: View {
             }
 
             SectionTitle("Estilo")
+            if !WhisperModel.named(settings.value.model).supportsPrompt {
+                ParakeetNote(text: "Parakeet no usa la frase de estilo. Elige un modelo Whisper para usarla.")
+            }
             Card {
                 Row(title: "Frase de estilo",
                     detail: "Opcional. Whisper imita cómo está escrita. Añade unas décimas.",
@@ -459,6 +462,18 @@ struct Meter: View {
 
 // MARK: - Vocabulario
 
+struct ParakeetNote: View {
+    let text: String
+    var body: some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: "info.circle").foregroundStyle(Theme.accent)
+            Text(L(text)).font(.system(size: 11)).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 4).padding(.bottom, 6)
+    }
+}
+
 struct VocabularyPage: View {
     @ObservedObject var settings: SettingsStore
     @ViewState private var newWord = ""
@@ -466,6 +481,10 @@ struct VocabularyPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Vocabulario", subtitle: "Palabras que Dictator debe reconocer y correcciones automáticas.")
+            if !WhisperModel.named(settings.value.model).supportsPrompt {
+                ParakeetNote(text: "Con Parakeet las palabras clave no se usan; los reemplazos sí. Añade aquí cómo lo escribe mal (p. ej. «clockcode» → «Claude Code»).")
+                    .padding(.top, 10)
+            }
 
             SectionTitle("Palabras clave")
             Card {
@@ -839,7 +858,7 @@ struct AboutPage: View {
                 .padding(16)
             }
 
-            Text("Transcripción con WhisperKit (Argmax, MIT) y los modelos Whisper de OpenAI (MIT).")
+            Text("Transcripción con WhisperKit (Argmax, MIT) y los modelos Whisper de OpenAI (MIT), y con FluidAudio (Apache 2.0) y Parakeet Ultra (NVIDIA y Moondream, CC BY 4.0).")
                 .font(.system(size: 11)).foregroundStyle(Theme.faint)
                 .padding(.top, 18)
         }

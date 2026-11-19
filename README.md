@@ -29,7 +29,7 @@ While you record, a small grumpy face with a toothbrush moustache floats at the 
 ### Features
 
 - **One key** (right ⌘ by default): *hold* to talk, *tap* for hands-free (tap again to finish), *Esc* to cancel. Using the key for a shortcut (⌘C, ⌘Tab…) cancels automatically.
-- **Local transcription** with [WhisperKit](https://github.com/argmaxinc/WhisperKit) and Whisper *large-v3-turbo* on the Neural Engine. The model is downloaded once on first launch.
+- **Local transcription** with [WhisperKit](https://github.com/argmaxinc/WhisperKit) and Whisper *large-v3-turbo* on the Neural Engine, or with **Parakeet Ultra** via [FluidAudio](https://github.com/FluidInference/FluidAudio): about 10× faster, 25 European languages. Models are downloaded once and can be deleted from the app.
 - Fixed or automatic **language**, style prompt, **custom vocabulary** and **automatic replacements**.
 - **Fast:** it transcribes while you speak, at every natural pause, so the text is usually ready the moment you release the key.
 - **Pastes and restores your clipboard**; optional Enter after pasting.
@@ -80,7 +80,7 @@ Dictator is free. If it saves you time, you can [☕ buy me a coffee](https://ex
 
 ### License
 
-[MIT](LICENSE).
+[MIT](LICENSE). Uses WhisperKit (MIT), OpenAI Whisper models (MIT), FluidAudio (Apache 2.0) and the [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) model (CC BY 4.0, based on NVIDIA Parakeet TDT 0.6B v3).
 
 ---
 
@@ -100,7 +100,7 @@ Mientras grabas, en la parte inferior de la pantalla aparece la cara del dictado
   - *Mantener* → graba mientras la mantienes; al soltar, pega.
   - *Toque corto* → manos libres; otro toque termina.
   - *Esc* → cancela. Si usas la tecla para un atajo (⌘C, ⌘Tab…), la grabación se cancela sola.
-- **Transcripción local** con [WhisperKit](https://github.com/argmaxinc/WhisperKit) y Whisper *large-v3-turbo* en el Neural Engine. El modelo se descarga una vez en el primer arranque.
+- **Transcripción local** con [WhisperKit](https://github.com/argmaxinc/WhisperKit) y Whisper *large-v3-turbo* en el Neural Engine, o con **Parakeet Ultra** vía [FluidAudio](https://github.com/FluidInference/FluidAudio): unas 10 veces más rápido, 25 idiomas europeos. Los modelos se descargan una vez y se pueden borrar desde la app.
 - **Idioma fijo o automático**, frase de estilo, **vocabulario propio** (nombres, marcas, jerga) y **reemplazos automáticos** («cloud code» → «Claude Code»).
 - **Rápido:** transcribe mientras hablas, en cada pausa natural, así que al soltar la tecla el texto suele estar ya listo.
 - **Pega y restaura tu portapapeles**. Opción de pulsar Enter tras pegar (ideal para chats).
@@ -202,4 +202,4 @@ Cualquier aportación es voluntaria y no desbloquea nada: todas las funciones so
 
 ### Licencia
 
-[MIT](LICENSE). Usa WhisperKit (MIT, Argmax) y los modelos Whisper de OpenAI (MIT).
+[MIT](LICENSE). Usa WhisperKit (MIT, Argmax) y los modelos Whisper de OpenAI (MIT), FluidAudio (Apache 2.0, FluidInference) y el modelo [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) (CC BY 4.0, basado en NVIDIA Parakeet TDT 0.6B v3).

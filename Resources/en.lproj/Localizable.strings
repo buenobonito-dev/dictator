@@ -204,3 +204,8 @@
 "Modelos en este Mac: %@" = "Models on this Mac: %@";
 "Mostrar en Finder" = "Show in Finder";
 "ppm de media" = "avg. WPM";
+"Rapidísimo. 25 idiomas europeos. No usa vocabulario ni frase de estilo." = "Super fast. 25 European languages. Doesn't use vocabulary or style prompt.";
+"Todo se ejecuta en tu Mac. Tu voz nunca sale del ordenador." = "Everything runs on your Mac. Your voice never leaves the computer.";
+"Parakeet no usa la frase de estilo. Elige un modelo Whisper para usarla." = "Parakeet doesn't use the style prompt. Pick a Whisper model to use it.";
+"Con Parakeet las palabras clave no se usan; los reemplazos sí. Añade aquí cómo lo escribe mal (p. ej. «clockcode» → «Claude Code»)." = "With Parakeet, keywords aren't used, but replacements are. Add how it misspells things here (e.g. “clockcode” → “Claude Code”).";
+"Transcripción con WhisperKit (Argmax, MIT) y los modelos Whisper de OpenAI (MIT), y con FluidAudio (Apache 2.0) y Parakeet Ultra (NVIDIA y Moondream, CC BY 4.0)." = "Transcription with WhisperKit (Argmax, MIT) and OpenAI's Whisper models (MIT), and with FluidAudio (Apache 2.0) and Parakeet Ultra (NVIDIA and Moondream, CC BY 4.0).";

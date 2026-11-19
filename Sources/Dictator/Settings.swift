@@ -51,18 +51,27 @@ enum Hotkey: String, Codable, CaseIterable, Identifiable {
 // MARK: - Modelos
 
 struct WhisperModel: Identifiable, Hashable {
-    /// Nombre de la carpeta en huggingface.co/argmaxinc/whisperkit-coreml
+    enum Engine: Hashable { case whisper, parakeet }
+
+    /// Whisper: nombre de la carpeta en huggingface.co/argmaxinc/whisperkit-coreml
     let id: String
     let name: String
     let detail: String
     let size: String
     let speed: Int
     let accuracy: Int
+    var engine: Engine = .whisper
+
+    /// Parakeet no admite vocabulario ni frase de estilo.
+    var supportsPrompt: Bool { engine == .whisper }
 
     static let all: [WhisperModel] = [
         .init(id: "openai_whisper-large-v3-v20240930_turbo_632MB", name: "Turbo",
               detail: "Casi la máxima precisión, y ligero.",
               size: "632 MB", speed: 4, accuracy: 4),
+        .init(id: "parakeet-ultra", name: "Parakeet Ultra",
+              detail: "Rapidísimo. 25 idiomas europeos. No usa vocabulario ni frase de estilo.",
+              size: "650 MB", speed: 5, accuracy: 4, engine: .parakeet),
         .init(id: "openai_whisper-large-v3-v20240930_turbo", name: "Turbo completo",
               detail: "Un pelín más preciso, ocupa más.",
               size: "1,6 GB", speed: 4, accuracy: 5),

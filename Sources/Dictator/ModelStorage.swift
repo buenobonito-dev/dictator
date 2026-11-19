@@ -7,7 +7,16 @@ enum ModelStorage {
         AppInfo.modelsDirectory.appendingPathComponent("models/\(Transcriber.repo)", isDirectory: true)
     }
 
-    static func folder(for model: String) -> URL { repoFolder.appendingPathComponent(model, isDirectory: true) }
+    /// Carpeta de Parakeet (FluidAudio), dentro de la de Dictator para poder borrarla entera.
+    static var parakeetFolder: URL {
+        AppInfo.modelsDirectory.appendingPathComponent("parakeet", isDirectory: true)
+    }
+
+    static func folder(for model: String) -> URL {
+        WhisperModel.named(model).engine == .parakeet && model == "parakeet-ultra"
+            ? parakeetFolder
+            : repoFolder.appendingPathComponent(model, isDirectory: true)
+    }
 
     /// ¿Hay algo del modelo en disco (completo o a medias)?
     static func isPresent(_ model: String) -> Bool { FileManager.default.fileExists(atPath: folder(for: model).path) }
@@ -43,6 +52,11 @@ enum ModelStorage {
     /// Borra el modelo, sus metadatos de descarga y su tokenizador si ningún otro modelo lo usa.
     static func delete(_ model: String) throws {
         let fm = FileManager.default
+        if model == "parakeet-ultra" {
+            try? fm.removeItem(at: parakeetFolder)
+            URLCache.shared.removeAllCachedResponses()
+            return
+        }
         try? fm.removeItem(at: repoFolder.appendingPathComponent(".cache/huggingface/download/\(model)"))
         if fm.fileExists(atPath: folder(for: model).path) { try fm.removeItem(at: folder(for: model)) }
         let tok = tokenizer(for: model)
