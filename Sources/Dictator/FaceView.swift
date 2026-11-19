@@ -241,14 +241,36 @@ final class IndicatorModel: ObservableObject {
     @Published var placing = false
     /// En reposo no hay animación continua: se redibuja solo cuando cambia este contador.
     @Published var frame = 0
+    /// Mientras crece o se encoge.
+    @Published var transitioning = false
 }
 
 /// Tamaño que tiene el dibujo, suavizado entre reposo y activo.
+/// Tamaño del dibujo entre reposo (0) y activo (1), animado por tiempo (no por fotogramas):
+/// crece con un pequeño rebote y se encoge con una curva suave, a cualquier frecuencia.
 final class IndicatorSizer {
-    var t: Double = 0                       // 0 = reposo, 1 = activo
-    func step(toward active: Bool) -> Double {
-        t += ((active ? 1 : 0) - t) * 0.22
+    var t: Double = 0
+    private var from: Double = 0, to: Double = 0, start: TimeInterval = 0
+    static let growDuration = 0.38
+    static let shrinkDuration = 0.42
+
+    func value(active: Bool, time: TimeInterval) -> Double {
+        let target: Double = active ? 1 : 0
+        if target != to { from = t; to = target; start = time }
+        let d = to > from ? Self.growDuration : Self.shrinkDuration
+        let p = min(1, max(0, (time - start) / d))
+        let e = to > from ? Self.easeOutBack(p) : Self.easeInOutCubic(p)
+        t = from + (to - from) * e
         return t
+    }
+
+    static func easeOutBack(_ x: Double) -> Double {
+        let c1 = 1.4, c3 = c1 + 1
+        return 1 + c3 * pow(x - 1, 3) + c1 * pow(x - 1, 2)
+    }
+
+    static func easeInOutCubic(_ x: Double) -> Double {
+        x < 0.5 ? 4 * x * x * x : 1 - pow(-2 * x + 2, 3) / 2
     }
 }
 
@@ -259,17 +281,11 @@ struct IndicatorView: View {
     var sizer = IndicatorSizer()
 
     var body: some View {
-        Group {
-            if model.active {
-                // grabando / transcribiendo: animación fluida
-                TimelineView(.animation) { tl in
-                    Canvas { ctx, size in render(&ctx, size: size, time: tl.date.timeIntervalSinceReferenceDate) }
-                }
-            } else {
-                // reposo: sin animación continua; RecorderHUD pide fotogramas solo al parpadear o mirar
-                let _ = model.frame
-                Canvas { ctx, size in render(&ctx, size: size, time: Date().timeIntervalSinceReferenceDate) }
-            }
+        // Grabando, transcribiendo o creciendo/encogiéndose: a la frecuencia de la pantalla.
+        // En reposo la línea de tiempo se pausa y RecorderHUD pide fotogramas sueltos (parpadeo, vistazo).
+        let _ = model.frame
+        TimelineView(.animation(minimumInterval: nil, paused: !(model.active || model.transitioning))) { _ in
+            Canvas { ctx, size in render(&ctx, size: size, time: Date().timeIntervalSinceReferenceDate) }
         }
         .overlay {
             if model.placing {
@@ -292,7 +308,7 @@ struct IndicatorView: View {
     }
 
     private func render(_ ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
-        let t = sizer.step(toward: model.active)
+        let t = sizer.value(active: model.active, time: time)
         let anchor: Anchor = model.position == .top ? .top : model.position == .bottom ? .bottom : .center
         switch model.style {
         case .face: drawFace(&ctx, size: size, time: time, t: t, anchor: anchor)
@@ -318,7 +334,7 @@ struct IndicatorView: View {
         case .center: y = (size.height - box) / 2
         }
         var c = ctx
-        c.opacity = lerp(0.85, 1, t)
+        c.opacity = lerp(0.85, 1, min(1, t))
         c.translateBy(x: (size.width - box) / 2, y: y)
         animator.effects = t > 0.6
         animator.draw(&c, size: CGSize(width: box, height: box), time: time, inset: box * 0.23)
@@ -336,7 +352,7 @@ struct IndicatorView: View {
         let rect = CGRect(x: (size.width - w) / 2, y: y, width: w, height: h)
         let pill = Path(roundedRect: rect, cornerRadius: h / 2)
         var c = ctx
-        c.opacity = lerp(0.85, 1, t)
+        c.opacity = lerp(0.85, 1, min(1, t))
         if t > 0.05 { c.addFilter(.shadow(color: .black.opacity(0.25), radius: 4, y: 1)) }
         c.fill(pill, with: .color(Color(white: 0.09, opacity: 0.88)))
         c.stroke(pill, with: .color(.white.opacity(0.12)), lineWidth: 0.5)
@@ -392,6 +408,7 @@ final class RecorderHUD {
     private var dragStart: (mouse: NSPoint, origin: NSPoint)?
     private let sizer = IndicatorSizer()
     private var idleTimer: Timer?
+    private var transitionEnd: DispatchWorkItem?
     var isPlacing: Bool { model.placing }
 
     init(meter: LevelMeter) {
@@ -432,7 +449,7 @@ final class RecorderHUD {
         idleTimer = nil
         guard !model.active, panel.isVisible else { return }
         let now = Date().timeIntervalSinceReferenceDate
-        let animating = animator.needsIdleFrames(at: now) || sizer.t > 0.01
+        let animating = animator.needsIdleFrames(at: now)
         let delay = animating ? 1.0 / 24 : max(0.05, animator.nextIdleEvent - now)
         idleTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -485,7 +502,14 @@ final class RecorderHUD {
         if recording && animator.mode != .recording { animator.resetHeat() }
         animator.mode = recording ? .recording : busy ? .busy : .idle
         let active = recording || busy
-        if model.active != active { model.active = active }
+        if model.active != active {
+            model.active = active
+            model.transitioning = true
+            transitionEnd?.cancel()
+            let work = DispatchWorkItem { [weak self] in self?.model.transitioning = false }
+            transitionEnd = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + IndicatorSizer.shrinkDuration + 0.1, execute: work)
+        }
         if model.style != s.indicatorStyle { model.style = s.indicatorStyle }
         var moved = model.position != s.indicatorPosition
         if moved { model.position = s.indicatorPosition }

@@ -167,6 +167,8 @@ struct GeneralPage: View {
     @ObservedObject var history: HistoryStore
     @ViewState private var launchAtLogin = LoginItem.isEnabled
     @ViewState private var placing = false
+    @ViewState private var dictationConflict = false
+    private let conflictTimer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -181,6 +183,22 @@ struct GeneralPage: View {
                     }
                     .labelsHidden().frame(width: 190)
                 }
+            }
+
+            if dictationConflict {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.accent2)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("El dictado de macOS también se activa pulsando esta tecla dos veces, así que puede saltar a la vez que Dictator. Cambia su atajo en Teclado → Dictado (por ejemplo a «Pulsar 🌐») o desactívalo.")
+                            .font(.system(size: 11)).foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Abrir ajustes de Teclado") { SystemDictation.openKeyboardSettings() }
+                            .buttonStyle(PillButtonStyle())
+                    }
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.accent2.opacity(0.12)))
+                .padding(.top, 8)
             }
 
             SectionTitle("Indicador")
@@ -263,7 +281,14 @@ struct GeneralPage: View {
                 .font(.system(size: 11)).foregroundStyle(Theme.faint)
                 .padding(.top, 6).padding(.leading, 4)
         }
-        .onAppear { launchAtLogin = LoginItem.isEnabled }
+        .onAppear {
+            launchAtLogin = LoginItem.isEnabled
+            dictationConflict = SystemDictation.conflicts(with: settings.value.hotkey)
+        }
+        .onReceive(conflictTimer) { _ in
+            let c = SystemDictation.conflicts(with: settings.value.hotkey)
+            if c != dictationConflict { dictationConflict = c }
+        }
         .onDisappear {
             if placing { RecorderHUD.shared?.endPlacement(); placing = false }
         }

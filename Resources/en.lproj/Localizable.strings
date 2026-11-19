@@ -224,3 +224,5 @@
 "Listo" = "Done";
 "Colocar" = "Place";
 "Pulsa «Colocar» y arrástralo donde no te moleste." = "Press “Place” and drag it somewhere out of the way.";
+"El dictado de macOS también se activa pulsando esta tecla dos veces, así que puede saltar a la vez que Dictator. Cambia su atajo en Teclado → Dictado (por ejemplo a «Pulsar 🌐») o desactívalo." = "macOS Dictation also starts when you press this key twice, so it can pop up together with Dictator. Change its shortcut in Keyboard → Dictation (e.g. to “Press 🌐”) or turn it off.";
+"Abrir ajustes de Teclado" = "Open Keyboard Settings";
