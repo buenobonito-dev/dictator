@@ -191,6 +191,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         mw.contentView = modesHost
         mw.orderFront(nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { save(modesHost, "modes-full"); mw.orderOut(nil) }
+        // prueba de animación: la vista real, grabando, debe cambiar entre dos fotogramas
+        let liveMeter = LevelMeter()
+        let liveModel = IndicatorModel()
+        let liveFace = FaceAnimator(meter: liveMeter)
+        liveFace.mode = .recording
+        liveModel.active = true
+        let liveHost = NSHostingView(rootView: IndicatorView(model: liveModel, animator: liveFace, meter: liveMeter)
+            .frame(width: 190, height: 120))
+        liveHost.frame = NSRect(x: 0, y: 0, width: 190, height: 120)
+        let lw = NSWindow(contentRect: liveHost.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        lw.contentView = liveHost
+        lw.orderFront(nil)
+        let feed = Timer.scheduledTimer(withTimeInterval: 0.03, repeats: true) { _ in liveMeter.push(Float.random(in: 0.2...0.9)) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { save(liveHost, "live-a") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { save(liveHost, "live-b"); feed.invalidate(); lw.orderOut(nil) }
         // indicador: estilos en reposo y grabando, sobre fondo claro
         let ind = NSHostingView(rootView: HStack(spacing: 0) {
             IndicatorPreview(style: .face, active: false)

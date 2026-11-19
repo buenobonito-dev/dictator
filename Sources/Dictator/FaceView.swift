@@ -283,9 +283,16 @@ struct IndicatorView: View {
     var body: some View {
         // Grabando, transcribiendo o creciendo/encogiéndose: a la frecuencia de la pantalla.
         // En reposo la línea de tiempo se pausa y RecorderHUD pide fotogramas sueltos (parpadeo, vistazo).
-        let _ = model.frame
-        TimelineView(.animation(minimumInterval: nil, paused: !(model.active || model.transitioning))) { _ in
-            Canvas { ctx, size in render(&ctx, size: size, time: Date().timeIntervalSinceReferenceDate) }
+        let animating = model.active || model.transitioning
+        let frame = model.frame
+        TimelineView(.animation(minimumInterval: nil, paused: !animating)) { tl in
+            // El dibujo tiene que depender de la hora del reloj (y del contador de fotogramas de reposo);
+            // si no, SwiftUI cree que no ha cambiado nada y no redibuja.
+            let time = animating ? tl.date.timeIntervalSinceReferenceDate : Date().timeIntervalSinceReferenceDate
+            Canvas { ctx, size in
+                _ = frame
+                render(&ctx, size: size, time: time)
+            }
         }
         .overlay {
             if model.placing {
@@ -549,6 +556,17 @@ final class RecorderHUD {
         if active { idleTimer?.invalidate(); idleTimer = nil }
     }
 
+    /// Con el Dock abajo y «ocultar automáticamente», macOS no le reserva espacio: aparece encima de
+    /// lo que haya al acercar el ratón. Dejamos ese hueco para que no tape a Dictator.
+    static var hiddenDockHeight: CGFloat {
+        func pref(_ k: String) -> Any? { CFPreferencesCopyAppValue(k as CFString, "com.apple.dock" as CFString) }
+        let autohide = (pref("autohide") as? Bool) ?? false
+        let orientation = (pref("orientation") as? String) ?? "bottom"
+        guard autohide, orientation == "bottom" else { return 0 }
+        let tile = CGFloat((pref("tilesize") as? NSNumber)?.doubleValue ?? 48)
+        return tile + 22
+    }
+
     private func position() {
         // en la pantalla principal (la de la barra de menús)
         guard let screen = NSScreen.screens.first else { return }
@@ -556,7 +574,7 @@ final class RecorderHUD {
         let s = panel.frame.size
         switch model.position {
         case .top: panel.setFrameOrigin(NSPoint(x: f.midX - s.width / 2, y: f.maxY - s.height))
-        case .bottom: panel.setFrameOrigin(NSPoint(x: f.midX - s.width / 2, y: f.minY + 4))
+        case .bottom: panel.setFrameOrigin(NSPoint(x: f.midX - s.width / 2, y: f.minY + 4 + Self.hiddenDockHeight))
         case .custom:
             let full = screen.frame
             panel.setFrameOrigin(NSPoint(x: full.minX + custom.x * full.width - s.width / 2,
