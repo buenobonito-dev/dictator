@@ -1,6 +1,8 @@
 #!/bin/bash
 # Compila Dictator y crea build/Dictator.app
 #
+# Firma local estable (recomendado para desarrollar): ver «Compilar desde el código» en el README.
+#
 # Variables opcionales:
 #   VERSION            versión visible (por defecto: la del último tag git, o 0.0.0-dev)
 #   BUILD_NUMBER       número de compilación (por defecto: nº de commits)
@@ -14,7 +16,15 @@ VERSION="${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' 
 VERSION="${VERSION:-0.0.0-dev}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 BUNDLE_ID="${BUNDLE_ID:-io.github.dictator.Dictator}"
-SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+# Sin SIGN_IDENTITY: si existe el certificado local «Dictator Local Signing» se usa
+# (firma estable: macOS conserva los permisos entre compilaciones); si no, ad hoc.
+if [ -z "${SIGN_IDENTITY:-}" ]; then
+  if security find-certificate -c "Dictator Local Signing" >/dev/null 2>&1; then
+    SIGN_IDENTITY="Dictator Local Signing"
+  else
+    SIGN_IDENTITY="-"
+  fi
+fi
 
 echo "▸ Compilando Dictator $VERSION ($BUILD_NUMBER)"
 swift build -c release --arch arm64
@@ -33,8 +43,9 @@ sed -e "s/__BUNDLE_ID__/$BUNDLE_ID/" -e "s/__VERSION__/$VERSION/" -e "s/__BUILD_
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
 echo "▸ Firmando ($([ "$SIGN_IDENTITY" = "-" ] && echo "ad hoc" || echo "$SIGN_IDENTITY"))"
-if [ "$SIGN_IDENTITY" = "-" ]; then
-  codesign --force --sign - --identifier "$BUNDLE_ID" \
+if [[ "$SIGN_IDENTITY" != *"Developer ID"* ]]; then
+  # ad hoc o certificado local: sin hardened runtime ni sello de tiempo
+  codesign --force --sign "$SIGN_IDENTITY" --identifier "$BUNDLE_ID" \
            --entitlements Resources/Dictator.entitlements "$APP"
 else
   codesign --force --sign "$SIGN_IDENTITY" --identifier "$BUNDLE_ID" --options runtime --timestamp \

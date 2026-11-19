@@ -163,7 +163,7 @@ build/Dictator.app/Contents/MacOS/Dictator --transcribe audio.wav --language es
 
 Notas para desarrollar:
 
-- Cada compilación firmada «ad hoc» cambia la firma, y macOS puede pedir los permisos de nuevo. Para evitarlo, firma siempre con el mismo certificado: `SIGN_IDENTITY="Apple Development: …" ./scripts/build-app.sh`.
+- Cada compilación firmada «ad hoc» cambia la firma, y macOS vuelve a pedir los permisos. Para evitarlo, crea una vez un certificado local llamado **Dictator Local Signing** (Acceso a Llaveros → Asistente para certificados → Crear un certificado → tipo «Firma de código»). `build-app.sh` lo usa automáticamente y los permisos se conservan entre compilaciones.
 - Los enlaces del repositorio y de donaciones están en un solo sitio: [`Sources/Dictator/AppInfo.swift`](Sources/Dictator/AppInfo.swift).
 
 #### Publicar una versión
