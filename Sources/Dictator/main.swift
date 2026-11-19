@@ -20,6 +20,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         history = HistoryStore(importLegacy: settings.isFirstRun)
         dictator = DictationController(settings: settings, history: history)
         hud = RecorderHUD(meter: dictator.recorder.meter)
+        hud.onPlaced = { [weak self] x, y in
+            self?.settings.value.indicatorCustomX = x
+            self?.settings.value.indicatorCustomY = y
+        }
         menuBar = MenuBarController(dictator: dictator) { [weak self] tab in self?.showSettings(tab) }
         installMainMenu()
 
@@ -27,8 +31,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .receive(on: RunLoop.main)
             .sink { [weak self] in
                 guard let self else { return }
-                hud.update(recording: dictator.recording, busy: dictator.busy,
-                           enabled: settings.value.showRecorder)
+                hud.update(recording: dictator.recording, busy: dictator.busy, settings: settings.value)
+            }
+            .store(in: &cancellables)
+        settings.$value
+            .receive(on: RunLoop.main)
+            .sink { [weak self] s in
+                guard let self else { return }
+                hud.update(recording: dictator.recording, busy: dictator.busy, settings: s)
             }
             .store(in: &cancellables)
         settings.$value.map(\.showInDock).removeDuplicates()
@@ -43,7 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         dictator.start()
 
-        if !settings.value.onboardingDone || !Permission.allGranted {
+        if ProcessInfo.processInfo.environment["DICTATOR_NO_WINDOW"] == nil,
+           !settings.value.onboardingDone || !Permission.allGranted {
             showSettings(Permission.allGranted ? .general : .permissions)
             settings.value.onboardingDone = true
         } else {
@@ -168,6 +179,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSGraphicsContext.restoreGraphicsState()
             try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("menubar.png"))
         }
+        // indicador: estilos en reposo y grabando, sobre fondo claro
+        let ind = NSHostingView(rootView: HStack(spacing: 0) {
+            IndicatorPreview(style: .face, active: false)
+            IndicatorPreview(style: .face, active: true)
+            IndicatorPreview(style: .pill, active: false)
+            IndicatorPreview(style: .pill, active: true)
+        }.background(Color(white: 0.92)))
+        ind.frame.size = ind.fittingSize
+        let iw = NSWindow(contentRect: ind.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        iw.contentView = ind
+        iw.orderFront(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { save(ind, "indicator"); iw.orderOut(nil) }
         // asistente de permisos
         let guide = NSHostingView(rootView: PermissionGuide.preview(.inputMonitoring)
             .background(Color(nsColor: .windowBackgroundColor)))

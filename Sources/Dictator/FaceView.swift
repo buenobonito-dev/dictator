@@ -5,7 +5,14 @@ import SwiftUI
 /// rasgos hundidos en la superficie, coloretes de enfado y un bigote de cepillo que crece
 /// con tu voz. Al transcribir mira a los lados.
 final class FaceAnimator {
-    enum Mode { case recording, busy, still }
+    /// still: dibujo fijo (iconos) · idle: esperando, con vida sutil
+    enum Mode { case recording, busy, idle, still }
+
+    /// Sin sudor ni humo (para dibujos diminutos).
+    var effects = true
+    private var glanceTarget: Double = 0
+    private var glance: Double = 0
+    private var nextGlance = Date().timeIntervalSinceReferenceDate + 6
 
     var mode: Mode = .still
     let meter: LevelMeter?
@@ -19,6 +26,14 @@ final class FaceAnimator {
     private var nextBlink = Date().timeIntervalSinceReferenceDate + 2.5
 
     init(meter: LevelMeter? = nil) { self.meter = meter }
+
+    /// Reposo: ¿está ahora mismo parpadeando o moviendo la mirada? (entonces hacen falta fotogramas)
+    func needsIdleFrames(at time: TimeInterval) -> Bool {
+        (time >= nextBlink - 0.02 && time <= nextBlink + 0.25) || abs(glanceTarget - glance) > 0.02 || time >= nextGlance
+    }
+
+    /// Próximo momento en que pasará algo en reposo.
+    var nextIdleEvent: TimeInterval { min(nextBlink, nextGlance) }
 
     /// Al empezar una grabación nueva se le pasa el enfado.
     func resetHeat() { heat = 0; lastTime = nil }
@@ -75,7 +90,17 @@ final class FaceAnimator {
         let r = min(W, H) / 2 - inset
 
         // al transcribir gira la cabeza a un lado y a otro; los rasgos se desplazan (parallax)
-        let turn = mode == .busy ? sin(phase * 0.5) : 0
+        // reposo: de vez en cuando echa un vistazo a un lado, sin prisa
+        if mode == .idle {
+            if time > nextGlance {
+                glanceTarget = glanceTarget == 0 ? (Bool.random() ? 0.7 : -0.7) : 0
+                nextGlance = time + (glanceTarget == 0 ? Double.random(in: 7...14) : Double.random(in: 1.2...2.2))
+            }
+        } else {
+            glanceTarget = 0
+        }
+        glance += (glanceTarget - glance) * 0.12
+        let turn = mode == .busy ? sin(phase * 0.5) : glance
         let fx = turn * r * 0.12
 
         // ---- esfera: degradado suave de arriba (luz) a abajo, borde algo más oscuro
@@ -137,7 +162,7 @@ final class FaceAnimator {
                            cornerRadius: r * 0.06), r: r)
 
         // ---- gotas de sudor
-        if sweat > 0 {
+        if effects && sweat > 0 {
             let drops: [(x: Double, y: Double, speed: Double, delay: Double, from: Double)] = [
                 (0.64, -0.46, 0.45, 0.0, 0.30), (-0.70, -0.30, 0.38, 0.5, 0.55), (0.40, -0.70, 0.52, 0.25, 0.80)]
             for d in drops where heat >= d.from {
@@ -165,7 +190,7 @@ final class FaceAnimator {
         }
 
         // ---- humo por las orejas
-        if steam > 0 {
+        if effects && steam > 0 {
             for sx in [-1.0, 1.0] {
                 for i in 0..<4 {
                     let p = (time * 0.7 + Double(i) / 4 + (sx > 0 ? 0.12 : 0)).truncatingRemainder(dividingBy: 1)
@@ -196,20 +221,6 @@ final class FaceAnimator {
     }
 }
 
-/// Cara animada (para el grabador flotante).
-struct LiveFaceView: View {
-    let animator: FaceAnimator
-
-    var body: some View {
-        TimelineView(.animation) { tl in
-            Canvas { ctx, size in
-                animator.draw(&ctx, size: size, time: tl.date.timeIntervalSinceReferenceDate,
-                              inset: (min(size.width, size.height) - 62) / 2)
-            }
-        }
-    }
-}
-
 /// Cara quieta (para la ventana de ajustes).
 struct StillFaceView: View {
     var body: some View {
@@ -219,48 +230,322 @@ struct StillFaceView: View {
     }
 }
 
-// MARK: - Mini grabador flotante
+// MARK: - Indicador flotante
 
+/// Estado del indicador que la vista SwiftUI observa.
+@MainActor
+final class IndicatorModel: ObservableObject {
+    @Published var active = false          // grabando o transcribiendo
+    @Published var style: IndicatorStyle = .face
+    @Published var position: IndicatorPosition = .bottom
+    @Published var placing = false
+    /// En reposo no hay animación continua: se redibuja solo cuando cambia este contador.
+    @Published var frame = 0
+}
+
+/// Tamaño que tiene el dibujo, suavizado entre reposo y activo.
+final class IndicatorSizer {
+    var t: Double = 0                       // 0 = reposo, 1 = activo
+    func step(toward active: Bool) -> Double {
+        t += ((active ? 1 : 0) - t) * 0.22
+        return t
+    }
+}
+
+struct IndicatorView: View {
+    @ObservedObject var model: IndicatorModel
+    let animator: FaceAnimator
+    let meter: LevelMeter
+    var sizer = IndicatorSizer()
+
+    var body: some View {
+        Group {
+            if model.active {
+                // grabando / transcribiendo: animación fluida
+                TimelineView(.animation) { tl in
+                    Canvas { ctx, size in render(&ctx, size: size, time: tl.date.timeIntervalSinceReferenceDate) }
+                }
+            } else {
+                // reposo: sin animación continua; RecorderHUD pide fotogramas solo al parpadear o mirar
+                let _ = model.frame
+                Canvas { ctx, size in render(&ctx, size: size, time: Date().timeIntervalSinceReferenceDate) }
+            }
+        }
+        .overlay {
+            if model.placing {
+                ZStack(alignment: .bottom) {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.accent.opacity(0.08)))
+                    Text(L("Arrástrame"))
+                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Capsule().fill(Theme.accent))
+                        .padding(.bottom, 4)
+                }
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { _ in onDrag?(.changed) }
+                    .onEnded { _ in onDrag?(.ended) })
+            }
+        }
+    }
+
+    private func render(_ ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        let t = sizer.step(toward: model.active)
+        let anchor: Anchor = model.position == .top ? .top : model.position == .bottom ? .bottom : .center
+        switch model.style {
+        case .face: drawFace(&ctx, size: size, time: time, t: t, anchor: anchor)
+        case .pill: drawPill(&ctx, size: size, time: time, t: t, anchor: anchor)
+        }
+    }
+
+    enum Anchor { case top, bottom, center }
+    enum DragPhase { case changed, ended }
+    var onDrag: ((DragPhase) -> Void)? = nil
+
+    private func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
+
+    private func drawFace(_ ctx: inout GraphicsContext, size: CGSize, time: TimeInterval, t: Double, anchor: Anchor) {
+        // cara de 26 pt en reposo, 62 pt activa; el cuadro deja margen para sudor y humo
+        let face = lerp(26, 62, t)
+        let box = face / 0.54
+        let margin = 4.0
+        let y: Double
+        switch anchor {
+        case .top: y = margin - (box - face) / 2
+        case .bottom: y = size.height - margin - box + (box - face) / 2
+        case .center: y = (size.height - box) / 2
+        }
+        var c = ctx
+        c.opacity = lerp(0.85, 1, t)
+        c.translateBy(x: (size.width - box) / 2, y: y)
+        animator.effects = t > 0.6
+        animator.draw(&c, size: CGSize(width: box, height: box), time: time, inset: box * 0.23)
+    }
+
+    private func drawPill(_ ctx: inout GraphicsContext, size: CGSize, time: TimeInterval, t: Double, anchor: Anchor) {
+        let w = lerp(58, 176, t), h = lerp(22, 38, t)
+        let margin = 6.0
+        let y: Double
+        switch anchor {
+        case .top: y = margin
+        case .bottom: y = size.height - margin - h
+        case .center: y = (size.height - h) / 2
+        }
+        let rect = CGRect(x: (size.width - w) / 2, y: y, width: w, height: h)
+        let pill = Path(roundedRect: rect, cornerRadius: h / 2)
+        var c = ctx
+        c.opacity = lerp(0.85, 1, t)
+        if t > 0.05 { c.addFilter(.shadow(color: .black.opacity(0.25), radius: 4, y: 1)) }
+        c.fill(pill, with: .color(Color(white: 0.09, opacity: 0.88)))
+        c.stroke(pill, with: .color(.white.opacity(0.12)), lineWidth: 0.5)
+
+        // carita a la izquierda
+        let fd = h - 6
+        var fc = ctx
+        fc.opacity = c.opacity
+        fc.translateBy(x: rect.minX + 3, y: rect.minY + 3)
+        animator.effects = false
+        animator.draw(&fc, size: CGSize(width: fd, height: fd), time: time, inset: 0.5)
+
+        // barras de sonido
+        let x0 = rect.minX + fd + 10, x1 = rect.maxX - h / 2
+        guard x1 - x0 > 8 else { return }
+        let count = max(4, Int((x1 - x0) / 5))
+        let step = (x1 - x0) / Double(count)
+        let levels = meter.levels
+        let phase = time * 6
+        var bars = Path()
+        for i in 0..<count {
+            var v: Double
+            switch animator.mode {
+            case .recording:
+                let idx = levels.count - count + i
+                v = idx >= 0 && idx < levels.count ? Double(levels[idx]) : 0
+            case .busy:
+                v = 0.25 + 0.2 * sin(phase - Double(i) * 0.6)
+            default:
+                v = 0.06                                            // en reposo, plano
+            }
+            let bh = max(2, min(h - 12, v * (h - 12) * 1.4 + 2))
+            let x = x0 + Double(i) * step + step / 2
+            bars.addRoundedRect(in: CGRect(x: x - 1.25, y: rect.midY - bh / 2, width: 2.5, height: bh),
+                                cornerSize: CGSize(width: 1.25, height: 1.25))
+        }
+        c.fill(bars, with: .color(.white.opacity(animator.mode == .recording ? 0.95 : 0.55)))
+    }
+}
+
+/// Indicador flotante: Dictator pequeñito esperando, que crece al dictar.
 @MainActor
 final class RecorderHUD {
+    static weak var shared: RecorderHUD?
+    /// Se llama al terminar de colocar el indicador, con su origen como fracción de la pantalla.
+    var onPlaced: ((Double, Double) -> Void)?
+
     private let panel: NSPanel
     private let animator: FaceAnimator
+    private let model = IndicatorModel()
+    private var observer: NSObjectProtocol?
+    private var custom = (x: 0.5, y: 0.1)
+    private var dragStart: (mouse: NSPoint, origin: NSPoint)?
+    private let sizer = IndicatorSizer()
+    private var idleTimer: Timer?
+    var isPlacing: Bool { model.placing }
 
     init(meter: LevelMeter) {
         animator = FaceAnimator(meter: meter)
-        let size: CGFloat = 116          // cara de ~62 pt + margen para el humo
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: size, height: size),
+        animator.mode = .idle
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 190, height: 120),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.ignoresMouseEvents = true
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true       // los clics lo atraviesan: nunca molesta
         panel.hidesOnDeactivate = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        let host = NSHostingView(rootView: LiveFaceView(animator: animator))
-        host.frame = NSRect(x: 0, y: 0, width: size, height: size)
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        var view = IndicatorView(model: model, animator: animator, meter: meter)
+        view.sizer = sizer
+        let host = NSHostingView(rootView: view)
+        host.frame = panel.contentRect(forFrameRect: panel.frame)
         panel.contentView = host
+        observer = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.position() }
+        }
+        // el arrastre necesita la referencia al panel
+        var v = IndicatorView(model: model, animator: animator, meter: meter)
+        v.sizer = sizer
+        v.onDrag = { [weak self] phase in MainActor.assumeIsolated { self?.drag(phase) } }
+        (panel.contentView as? NSHostingView<IndicatorView>)?.rootView = v
+        RecorderHUD.shared = self
     }
 
-    func update(recording: Bool, busy: Bool, enabled: Bool) {
-        let show = enabled && (recording || busy)
-        if recording && animator.mode != .recording { animator.resetHeat() }
-        animator.mode = recording ? .recording : .busy
-        if show {
-            if !panel.isVisible {
-                position()
-                panel.orderFrontRegardless()
+    // MARK: reposo sin gastar
+
+    /// Programa el siguiente fotograma de reposo: rápido mientras parpadea, mira o se encoge;
+    /// si no, duerme hasta el próximo parpadeo o vistazo.
+    private func scheduleIdleFrame() {
+        idleTimer?.invalidate()
+        idleTimer = nil
+        guard !model.active, panel.isVisible else { return }
+        let now = Date().timeIntervalSinceReferenceDate
+        let animating = animator.needsIdleFrames(at: now) || sizer.t > 0.01
+        let delay = animating ? 1.0 / 24 : max(0.05, animator.nextIdleEvent - now)
+        idleTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.model.frame &+= 1
+                self.scheduleIdleFrame()
             }
-        } else if panel.isVisible {
-            panel.orderOut(nil)
         }
     }
 
+    // MARK: colocar a mano
+
+    func beginPlacement() {
+        model.placing = true
+        panel.ignoresMouseEvents = false
+        position()
+        panel.orderFrontRegardless()
+    }
+
+    func endPlacement() {
+        guard model.placing else { return }
+        model.placing = false
+        panel.ignoresMouseEvents = true
+        if let f = NSScreen.screens.first?.visibleFrame {
+            let o = panel.frame.origin, s = panel.frame.size
+            custom = (x: max(0, min(1, (o.x - f.minX) / max(1, f.width - s.width))),
+                      y: max(0, min(1, (o.y - f.minY) / max(1, f.height - s.height))))
+            onPlaced?(custom.x, custom.y)
+        }
+    }
+
+    private func drag(_ phase: IndicatorView.DragPhase) {
+        let mouse = NSEvent.mouseLocation
+        switch phase {
+        case .changed:
+            if dragStart == nil { dragStart = (mouse, panel.frame.origin) }
+            guard let st = dragStart else { return }
+            var o = NSPoint(x: st.origin.x + mouse.x - st.mouse.x, y: st.origin.y + mouse.y - st.mouse.y)
+            if let f = NSScreen.screens.first?.visibleFrame {
+                o.x = max(f.minX, min(f.maxX - panel.frame.width, o.x))
+                o.y = max(f.minY, min(f.maxY - panel.frame.height, o.y))
+            }
+            panel.setFrameOrigin(o)
+        case .ended:
+            dragStart = nil
+        }
+    }
+
+    func update(recording: Bool, busy: Bool, settings s: Settings) {
+        if recording && animator.mode != .recording { animator.resetHeat() }
+        animator.mode = recording ? .recording : busy ? .busy : .idle
+        let active = recording || busy
+        if model.active != active { model.active = active }
+        if model.style != s.indicatorStyle { model.style = s.indicatorStyle }
+        var moved = model.position != s.indicatorPosition
+        if moved { model.position = s.indicatorPosition }
+        if (s.indicatorCustomX, s.indicatorCustomY) != custom, !model.placing {
+            custom = (s.indicatorCustomX, s.indicatorCustomY)
+            moved = moved || s.indicatorPosition == .custom
+        }
+        if model.placing { return }          // mientras se coloca, siempre visible
+
+        let show: Bool
+        switch s.indicatorVisibility {
+        case .always: show = true
+        case .whileRecording: show = active
+        case .never: show = false
+        }
+        if show {
+            if !panel.isVisible || moved {
+                position()
+                panel.orderFrontRegardless()
+            }
+            if !active && idleTimer == nil { scheduleIdleFrame() }
+            if !active { model.frame &+= 1 }      // dibuja el cambio (p. ej. de estilo) una vez
+        } else if panel.isVisible {
+            panel.orderOut(nil)
+            idleTimer?.invalidate()
+            idleTimer = nil
+        }
+        if active { idleTimer?.invalidate(); idleTimer = nil }
+    }
+
     private func position() {
-        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
-        guard let f = screen?.visibleFrame else { return }
+        // en la pantalla principal (la de la barra de menús)
+        guard let screen = NSScreen.screens.first else { return }
+        let f = screen.visibleFrame
         let s = panel.frame.size
-        panel.setFrameOrigin(NSPoint(x: f.midX - s.width / 2, y: f.minY + 40))
+        switch model.position {
+        case .top: panel.setFrameOrigin(NSPoint(x: f.midX - s.width / 2, y: f.maxY - s.height))
+        case .bottom: panel.setFrameOrigin(NSPoint(x: f.midX - s.width / 2, y: f.minY + 4))
+        case .custom:
+            panel.setFrameOrigin(NSPoint(x: f.minX + custom.x * (f.width - s.width),
+                                         y: f.minY + custom.y * (f.height - s.height)))
+        }
+    }
+}
+
+/// Para las capturas de `--snapshot`.
+struct IndicatorPreview: View {
+    let style: IndicatorStyle
+    let active: Bool
+    var body: some View {
+        let m = IndicatorModel()
+        m.style = style
+        m.active = active
+        let meter = LevelMeter()
+        for i in 0..<28 { meter.push(Float(0.2 + 0.6 * abs(sin(Double(i) * 0.7)))) }
+        let a = FaceAnimator(meter: meter)
+        a.mode = active ? .recording : .idle
+        a.level = active ? 0.5 : 0
+        let v = IndicatorView(model: m, animator: a, meter: meter)
+        v.sizer.t = active ? 1 : 0
+        return v.frame(width: 190, height: 120)
     }
 }

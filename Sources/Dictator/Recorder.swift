@@ -5,16 +5,27 @@ import Foundation
 final class LevelMeter: @unchecked Sendable {
     private let lock = NSLock()
     private var recent: [Float] = []
+    private var history: [Float] = []
+    static let historyLength = 28
 
     func push(_ v: Float) {
         lock.lock(); defer { lock.unlock() }
         recent.append(v)
         if recent.count > 3 { recent.removeFirst(recent.count - 3) }
+        history.append(v)
+        if history.count > Self.historyLength { history.removeFirst(history.count - Self.historyLength) }
     }
 
     func reset() {
         lock.lock(); defer { lock.unlock() }
         recent = []
+        history = []
+    }
+
+    /// Últimos niveles, del más antiguo al más reciente (para dibujar barras).
+    var levels: [Float] {
+        lock.lock(); defer { lock.unlock() }
+        return history
     }
 
     /// Máximo de los últimos bloques (0…1).

@@ -48,6 +48,38 @@ enum Hotkey: String, Codable, CaseIterable, Identifiable {
     var shortLabel: String { String(label.split(separator: " ", maxSplits: 1).last ?? "") }
 }
 
+// MARK: - Indicador flotante
+
+enum IndicatorStyle: String, Codable, CaseIterable, Identifiable {
+    case face, pill
+    var id: String { rawValue }
+    var label: String { self == .face ? L("Cara") : L("Píldora") }
+}
+
+enum IndicatorPosition: String, Codable, CaseIterable, Identifiable {
+    case top, bottom, custom
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .top: L("Arriba")
+        case .bottom: L("Abajo")
+        case .custom: L("Libre")
+        }
+    }
+}
+
+enum IndicatorVisibility: String, Codable, CaseIterable, Identifiable {
+    case always, whileRecording, never
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .always: L("Siempre")
+        case .whileRecording: L("Solo al grabar")
+        case .never: L("Nunca")
+        }
+    }
+}
+
 // MARK: - Modelos
 
 struct WhisperModel: Identifiable, Hashable {
@@ -115,6 +147,12 @@ struct Settings: Codable, Equatable {
     var autoEnter = false
     var sounds = true
     var showRecorder = true
+    var indicatorStyle: IndicatorStyle = .face
+    var indicatorPosition: IndicatorPosition = .bottom
+    var indicatorVisibility: IndicatorVisibility = .always
+    /// Posición libre: origen del indicador como fracción de la pantalla (0…1).
+    var indicatorCustomX: Double = 0.5
+    var indicatorCustomY: Double = 0.1
     var showInDock = true
     var onboardingDone = false
 
@@ -140,6 +178,12 @@ struct Settings: Codable, Equatable {
         autoEnter = (try? c.decode(Bool.self, forKey: .autoEnter)) ?? d.autoEnter
         sounds = (try? c.decode(Bool.self, forKey: .sounds)) ?? d.sounds
         showRecorder = (try? c.decode(Bool.self, forKey: .showRecorder)) ?? d.showRecorder
+        indicatorStyle = (try? c.decode(IndicatorStyle.self, forKey: .indicatorStyle)) ?? d.indicatorStyle
+        indicatorPosition = (try? c.decode(IndicatorPosition.self, forKey: .indicatorPosition)) ?? d.indicatorPosition
+        indicatorVisibility = (try? c.decode(IndicatorVisibility.self, forKey: .indicatorVisibility))
+            ?? (showRecorder ? .always : .never)
+        indicatorCustomX = (try? c.decode(Double.self, forKey: .indicatorCustomX)) ?? d.indicatorCustomX
+        indicatorCustomY = (try? c.decode(Double.self, forKey: .indicatorCustomY)) ?? d.indicatorCustomY
         showInDock = (try? c.decode(Bool.self, forKey: .showInDock)) ?? d.showInDock
         onboardingDone = (try? c.decode(Bool.self, forKey: .onboardingDone)) ?? d.onboardingDone
         if WhisperModel.all.first(where: { $0.id == model }) == nil { model = d.model }

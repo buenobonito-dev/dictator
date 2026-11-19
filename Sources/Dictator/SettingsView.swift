@@ -166,6 +166,7 @@ struct GeneralPage: View {
     @ObservedObject var settings: SettingsStore
     @ObservedObject var history: HistoryStore
     @ViewState private var launchAtLogin = LoginItem.isEnabled
+    @ViewState private var placing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -182,13 +183,52 @@ struct GeneralPage: View {
                 }
             }
 
+            SectionTitle("Indicador")
+            Card {
+                Row(title: "Mostrar a Dictator", detail: "Pequeñito y tranquilo hasta que dictas.") {
+                    Picker("", selection: $settings.value.indicatorVisibility) {
+                        ForEach(IndicatorVisibility.allCases) { Text($0.label).tag($0) }
+                    }
+                    .labelsHidden().frame(width: 150)
+                }
+                Row(title: "Estilo") {
+                    Picker("", selection: $settings.value.indicatorStyle) {
+                        ForEach(IndicatorStyle.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 150)
+                }
+                .disabled(settings.value.indicatorVisibility == .never)
+                Row(title: "Posición",
+                    detail: settings.value.indicatorPosition == .custom ? "Pulsa «Colocar» y arrástralo donde no te moleste." : nil,
+                    divider: false) {
+                    HStack(spacing: 8) {
+                        if settings.value.indicatorPosition == .custom {
+                            Button(placing ? L("Listo") : L("Colocar")) {
+                                if placing { RecorderHUD.shared?.endPlacement() } else { RecorderHUD.shared?.beginPlacement() }
+                                placing.toggle()
+                            }
+                            .buttonStyle(PillButtonStyle(primary: placing))
+                        }
+                        Picker("", selection: Binding(get: { settings.value.indicatorPosition }, set: { p in
+                            settings.value.indicatorPosition = p
+                            if p == .custom, !placing {
+                                DispatchQueue.main.async { RecorderHUD.shared?.beginPlacement(); placing = true }
+                            } else if p != .custom, placing {
+                                RecorderHUD.shared?.endPlacement(); placing = false
+                            }
+                        })) {
+                            ForEach(IndicatorPosition.allCases) { Text($0.label).tag($0) }
+                        }
+                        .pickerStyle(.segmented).labelsHidden().frame(width: 200)
+                    }
+                }
+                .disabled(settings.value.indicatorVisibility == .never)
+            }
+
             SectionTitle("Comportamiento")
             Card {
                 Row(title: "Pulsar Enter después de pegar", detail: "Ideal para chats.") {
                     Toggle("", isOn: $settings.value.autoEnter).toggleStyle(AccentToggleStyle())
-                }
-                Row(title: "Mostrar la cara mientras grabas") {
-                    Toggle("", isOn: $settings.value.showRecorder).toggleStyle(AccentToggleStyle())
                 }
                 Row(title: "Sonidos") {
                     Toggle("", isOn: $settings.value.sounds).toggleStyle(AccentToggleStyle())
@@ -224,6 +264,9 @@ struct GeneralPage: View {
                 .padding(.top, 6).padding(.leading, 4)
         }
         .onAppear { launchAtLogin = LoginItem.isEnabled }
+        .onDisappear {
+            if placing { RecorderHUD.shared?.endPlacement(); placing = false }
+        }
     }
 }
 
