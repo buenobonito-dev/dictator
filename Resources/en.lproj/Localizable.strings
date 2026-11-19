@@ -185,3 +185,7 @@
 "Enciende su interruptor en la lista." = "Switch it on in the list.";
 "¿No aparece? Arrastra este icono a la lista." = "Not there? Drag this icon into the list.";
 "Esperando… se cerrará solo." = "Waiting… this closes by itself.";
+"Activa Dictator en «%@»" = "Turn on Dictator in “%@”";
+"En la ventana de Ajustes, busca «Dictator» en la lista y enciende su interruptor." = "In the Settings window, find “Dictator” in the list and switch it on.";
+"¿No aparece en la lista? Arrastra este icono y suéltalo sobre la lista de apps. Después, enciende su interruptor." = "Not in the list? Drag this icon and drop it onto the list of apps. Then switch it on.";
+"lista de Ajustes" = "Settings list";

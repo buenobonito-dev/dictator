@@ -167,6 +167,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSGraphicsContext.restoreGraphicsState()
             try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("menubar.png"))
         }
+        // asistente de permisos
+        let guide = NSHostingView(rootView: PermissionGuide.preview(.inputMonitoring)
+            .background(Color(nsColor: .windowBackgroundColor)))
+        guide.frame.size = guide.fittingSize
+        let gw = NSWindow(contentRect: guide.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        gw.contentView = guide
+        gw.orderFront(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { save(guide, "guide"); gw.orderOut(nil) }
         var tabs = SettingsTab.allCases
         func next() {
             guard let tab = tabs.first else {

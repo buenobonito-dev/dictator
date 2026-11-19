@@ -53,6 +53,9 @@ final class PermissionGuide {
         }
     }
 
+    /// Para las capturas de `--snapshot`.
+    static func preview(_ p: Permission) -> some View { GuideView(permission: p) {} }
+
     func close() {
         timer?.invalidate()
         timer = nil
@@ -67,21 +70,29 @@ private struct GuideView: View {
     let onClose: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L("Activa «Dictator» en %@", permission.title))
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L("Activa Dictator en «%@»", permission.title))
                 .font(.system(size: 13, weight: .semibold))
-            HStack(spacing: 12) {
-                Image(nsImage: NSApp.applicationIconImage)
-                    .resizable().frame(width: 44, height: 44)
-                    .onDrag { NSItemProvider(contentsOf: Bundle.main.bundleURL) ?? NSItemProvider() }
-                    .help(L("Arrastra este icono a la lista"))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(L("Enciende su interruptor en la lista."))
-                    Text(L("¿No aparece? Arrastra este icono a la lista."))
-                        .foregroundStyle(.secondary)
+
+            step(1, L("En la ventana de Ajustes, busca «Dictator» en la lista y enciende su interruptor."))
+
+            HStack(alignment: .top, spacing: 10) {
+                badge(2)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L("¿No aparece en la lista? Arrastra este icono y suéltalo sobre la lista de apps. Después, enciende su interruptor."))
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Image(nsImage: NSApp.applicationIconImage)
+                            .resizable().frame(width: 36, height: 36)
+                            .onDrag { NSItemProvider(contentsOf: Bundle.main.bundleURL) ?? NSItemProvider() }
+                            .help(L("Arrastra este icono a la lista"))
+                        Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                        Text(L("lista de Ajustes")).font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
                 }
-                .font(.system(size: 12))
             }
+
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
                 Text(L("Esperando… se cerrará solo."))
@@ -91,7 +102,20 @@ private struct GuideView: View {
             }
         }
         .padding(14)
-        .frame(width: 330)
+        .frame(width: 340)
+    }
+
+    private func badge(_ n: Int) -> some View {
+        Text("\(n)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+            .frame(width: 18, height: 18)
+            .background(Circle().fill(Theme.accent))
+    }
+
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            badge(n)
+            Text(text).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
