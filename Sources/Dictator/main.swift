@@ -130,6 +130,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func snapshot(to dir: URL) {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         showSettings(.general)
+        if let h = ProcessInfo.processInfo.environment["DICTATOR_SNAPSHOT_HEIGHT"].flatMap(Double.init) {
+            window?.setContentSize(NSSize(width: 880, height: h))
+        }
         func save(_ view: NSView, _ name: String) {
             view.layoutSubtreeIfNeeded()
             guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }

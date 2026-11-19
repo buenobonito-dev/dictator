@@ -307,10 +307,10 @@ struct ModelPage: View {
                 }
             }
 
-            SectionTitle("Contexto")
+            SectionTitle("Estilo de escritura")
             Card {
                 Row(title: "Usar frase de estilo",
-                    detail: "Le indica a Whisper cómo escribes. Cada palabra añade algo de tiempo a cada dictado, y con el modelo Turbo la puntuación ya sale bien sin ella.",
+                    detail: "¿Dictator puntúa mal, mezcla idiomas o no escribe con tu tono? Escribe abajo una frase de ejemplo tal como te gustaría que quedara tu texto: Whisper imitará su idioma, puntuación y estilo. Para nombres propios y jerga, usa mejor Vocabulario. Actívala solo si te hace falta: añade unas décimas a cada dictado.",
                     divider: false) {
                     Toggle("", isOn: $settings.value.useStylePrompt).toggleStyle(AccentToggleStyle())
                 }
@@ -320,6 +320,14 @@ struct ModelPage: View {
                     .frame(minHeight: 54)
                     .padding(6)
                     .background(RoundedRectangle(cornerRadius: 7).fill(Theme.input))
+                    .overlay(alignment: .topLeading) {
+                        if settings.value.initialPrompt.isEmpty {
+                            Text("Ej.: Hola, ¿qué tal? Te escribo para contarte que mañana no podré ir a la reunión.")
+                                .font(.system(size: 13)).foregroundStyle(Theme.faint)
+                                .padding(.horizontal, 11).padding(.vertical, 6)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .padding(.horizontal, 16).padding(.bottom, 16)
                     .disabled(!settings.value.useStylePrompt)
                     .opacity(settings.value.useStylePrompt ? 1 : 0.45)
