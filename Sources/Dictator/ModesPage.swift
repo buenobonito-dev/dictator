@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import Combine
 import SwiftUI
 
 /// Reproduce el audio guardado de un dictado.
@@ -71,37 +72,30 @@ struct ModesPage: View {
             .padding(.top, 10)
 
             SectionTitle("Proveedor de IA")
+            Text("Solo se usa en los modos con instrucciones. Elige lo que prefieras: gratis en tu Mac, o en la nube con más calidad.")
+                .font(.system(size: 11)).foregroundStyle(Theme.muted).padding(.leading, 4).padding(.bottom, 6)
             Card {
-                Row(title: "Servicio") {
-                    Picker("", selection: $settings.value.aiKind) {
-                        ForEach(AIProviderKind.allCases) { Text($0.label).tag($0) }
-                    }
-                    .labelsHidden().frame(width: 260)
-                }
-                if settings.value.aiKind == .openAICompatible {
-                    Row(title: "Dirección", detail: "Ollama: http://localhost:11434/v1 · LM Studio: http://localhost:1234/v1") {
-                        TextField("", text: $settings.value.aiBaseURL).field().frame(width: 260)
-                    }
-                    Row(title: "Modelo") {
-                        TextField("llama3.2", text: $settings.value.aiModelOpenAI).field().frame(width: 260)
-                    }
-                } else {
-                    Row(title: "Modelo") {
-                        TextField("claude-opus-5-5", text: $settings.value.aiModelAnthropic).field().frame(width: 260)
-                    }
-                }
-                Row(title: settings.value.aiKind.needsKey ? "Clave de API" : "Clave de API (opcional)",
-                    detail: "Se guarda en el Llavero de tu Mac.", divider: false) {
-                    HStack(spacing: 6) {
-                        SecureField(APIKeyStore.get(settings.value.aiKind) == nil ? L("Pega tu clave") : "••••••••",
-                                    text: $apiKey)
-                            .field().frame(width: 190)
-                            .onSubmit { saveKey() }
-                        Button(L("Guardar")) { saveKey() }.buttonStyle(PillButtonStyle())
-                            .disabled(apiKey.isEmpty)
+                ForEach(Array(AIProviderKind.allCases.enumerated()), id: \.element) { i, kind in
+                    ProviderRow(kind: kind, selected: settings.value.aiKind == kind,
+                                last: i == AIProviderKind.allCases.count - 1) {
+                        settings.value.aiKind = kind
                     }
                 }
             }
+
+            // configuración del elegido
+            Card {
+                VStack(alignment: .leading, spacing: 0) {
+                    switch settings.value.aiKind {
+                    case .ollama: OllamaSetup(settings: settings)
+                    case .lmStudio: LMStudioSetup(settings: settings)
+                    case .anthropic: ClaudeSetup(settings: settings, apiKey: $apiKey, onSave: saveKey)
+                    case .openAICompatible: CustomSetup(settings: settings, apiKey: $apiKey, onSave: saveKey)
+                    }
+                }
+            }
+            .padding(.top, 10)
+
             HStack(spacing: 10) {
                 Button(testing ? L("Probando…") : L("Probar")) { test() }
                     .buttonStyle(PillButtonStyle(primary: true)).disabled(testing)
@@ -111,8 +105,8 @@ struct ModesPage: View {
             }
             .padding(.top, 10)
 
-            ParakeetNote(text: settings.value.aiKind == .openAICompatible && settings.value.aiBaseURL.contains("localhost")
-                         ? "Con un servidor en tu Mac (Ollama, LM Studio), el texto no sale del ordenador."
+            ParakeetNote(text: settings.value.aiKind.isLocal
+                         ? "Con Ollama o LM Studio, el texto no sale de tu Mac."
                          : "Privacidad: en los modos con IA, el texto dictado (y el contexto, si lo activas) se envía al servicio elegido. El modo Normal no envía nada.")
                 .padding(.top, 12)
         }
@@ -193,6 +187,255 @@ struct ModeCard: View {
                 }
             }
             .padding(12)
+        }
+    }
+}
+
+
+// MARK: - Proveedores
+
+struct ProviderRow: View {
+    let kind: AIProviderKind
+    let selected: Bool
+    let last: Bool
+    let onSelect: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                Circle()
+                    .strokeBorder(selected ? Theme.accent : Theme.faint, lineWidth: selected ? 5 : 2)
+                    .frame(width: 16, height: 16).padding(.top, 2)
+                Image(systemName: kind.symbol).frame(width: 18).foregroundStyle(Theme.muted).padding(.top, 1)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(kind.label).fontWeight(.semibold)
+                        if kind.isLocal { Tag("GRATIS"); Tag("PRIVADO", muted: true) }
+                        else { Tag("DE PAGO", muted: true) }
+                    }
+                    Text(kind.detail).font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onSelect)
+            if !last { Rectangle().fill(Theme.line).frame(height: 1) }
+        }
+    }
+}
+
+struct OllamaSetup: View {
+    @ObservedObject var settings: SettingsStore
+    @ViewState private var state: LocalAI.OllamaState = .checking
+    @ViewState private var pulling: String?
+    @ViewState private var pullProgress = 0.0
+    @ViewState private var error: String?
+    private let timer = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            switch state {
+            case .checking:
+                HStack { ProgressView().controlSize(.small); Text("Buscando Ollama…").font(.system(size: 12)) }
+            case .notInstalled:
+                step("1", "Instala Ollama (gratis).", button: L("Descargar Ollama")) {
+                    NSWorkspace.shared.open(URL(string: "https://ollama.com/download")!)
+                }
+                Text("Cuando lo hayas instalado y abierto, esta sección lo detectará sola.")
+                    .font(.system(size: 11)).foregroundStyle(Theme.muted)
+            case .notRunning:
+                step("1", "Ollama está instalado pero no está abierto.", button: L("Abrir Ollama")) { LocalAI.openOllama() }
+            case .running(let installed):
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.green)
+                    Text("Ollama está funcionando.").font(.system(size: 12, weight: .medium))
+                }
+                Text("Modelo").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.muted)
+                VStack(spacing: 6) {
+                    ForEach(OllamaChoice.recommended) { m in
+                        modelRow(m.id, note: m.note, installed: installed.contains { $0 == m.id || $0.hasPrefix(m.id + ":") })
+                    }
+                    ForEach(installed.filter { n in !OllamaChoice.recommended.contains { n == $0.id } }, id: \.self) { n in
+                        modelRow(n, note: L("Ya descargado"), installed: true)
+                    }
+                }
+            }
+            if let error { Text(error).font(.system(size: 11)).foregroundStyle(Theme.red) }
+        }
+        .padding(14)
+        .task { await refresh() }
+        .onReceive(timer) { _ in if pulling == nil { Task { await refresh() } } }
+    }
+
+    private func refresh() async {
+        let s = await LocalAI.ollamaState()
+        if s != state { state = s }
+    }
+
+    private func step(_ n: String, _ text: String, button: String, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            Text(L(text)).font(.system(size: 12))
+            Spacer()
+            Button(button, action: action).buttonStyle(PillButtonStyle(primary: true))
+        }
+    }
+
+    private func modelRow(_ id: String, note: String, installed: Bool) -> some View {
+        let selected = settings.value.aiModelOllama == id
+        return HStack(spacing: 10) {
+            Circle().strokeBorder(selected ? Theme.accent : Theme.faint, lineWidth: selected ? 5 : 2)
+                .frame(width: 14, height: 14)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(id).font(.system(size: 12, weight: .medium, design: .monospaced))
+                Text(note).font(.system(size: 11)).foregroundStyle(Theme.muted)
+            }
+            Spacer()
+            if pulling == id {
+                ProgressView(value: pullProgress).frame(width: 90).tint(Theme.accent)
+                Text("\(Int(pullProgress * 100)) %").font(.system(size: 11)).foregroundStyle(Theme.muted).frame(width: 34)
+            } else if installed {
+                Text("Descargado").font(.system(size: 11)).foregroundStyle(Theme.green)
+            } else {
+                Button(L("Descargar")) { pull(id) }.buttonStyle(PillButtonStyle()).disabled(pulling != nil)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { if installed { settings.value.aiModelOllama = id } }
+        .opacity(installed || pulling == id ? 1 : 0.85)
+    }
+
+    private func pull(_ id: String) {
+        pulling = id
+        pullProgress = 0
+        error = nil
+        Task {
+            do {
+                try await LocalAI.pullOllama(id) { p in Task { @MainActor in pullProgress = p } }
+                settings.value.aiModelOllama = id
+            } catch {
+                self.error = error.localizedDescription
+            }
+            pulling = nil
+            await refresh()
+        }
+    }
+}
+
+struct LMStudioSetup: View {
+    @ObservedObject var settings: SettingsStore
+    @ViewState private var models: [String]?
+    @ViewState private var checked = false
+    private let timer = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !checked {
+                HStack { ProgressView().controlSize(.small); Text("Buscando LM Studio…").font(.system(size: 12)) }
+            } else if let models {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.green)
+                    Text("LM Studio está funcionando.").font(.system(size: 12, weight: .medium))
+                }
+                if models.isEmpty {
+                    Text("Carga un modelo en LM Studio (pestaña Developer) y aparecerá aquí.")
+                        .font(.system(size: 11)).foregroundStyle(Theme.muted)
+                } else {
+                    Picker("", selection: $settings.value.aiModelLMStudio) {
+                        ForEach(models, id: \.self) { Text($0).tag($0) }
+                    }
+                    .labelsHidden().frame(maxWidth: 320)
+                    .onAppear { if !models.contains(settings.value.aiModelLMStudio) { settings.value.aiModelLMStudio = models[0] } }
+                }
+            } else {
+                HStack(spacing: 10) {
+                    Text("No encuentro LM Studio. Ábrelo y activa el servidor local (Developer → Start Server).")
+                        .font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button(L("Descargar LM Studio")) { NSWorkspace.shared.open(URL(string: "https://lmstudio.ai")!) }
+                        .buttonStyle(PillButtonStyle())
+                }
+            }
+        }
+        .padding(14)
+        .task { await refresh() }
+        .onReceive(timer) { _ in Task { await refresh() } }
+    }
+
+    private func refresh() async {
+        let m = await LocalAI.lmStudioModels()
+        if m != models { models = m }
+        checked = true
+    }
+}
+
+struct ClaudeSetup: View {
+    @ObservedObject var settings: SettingsStore
+    @Binding var apiKey: String
+    let onSave: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Modelo").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.muted)
+            ForEach(ClaudeChoice.all) { c in
+                let selected = settings.value.aiModelAnthropic == c.id
+                HStack(spacing: 10) {
+                    Circle().strokeBorder(selected ? Theme.accent : Theme.faint, lineWidth: selected ? 5 : 2)
+                        .frame(width: 14, height: 14)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(c.name).font(.system(size: 12, weight: .medium))
+                        Text(c.note).font(.system(size: 11)).foregroundStyle(Theme.muted)
+                    }
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { settings.value.aiModelAnthropic = c.id }
+            }
+            KeyField(kind: .anthropic, apiKey: $apiKey, onSave: onSave)
+            Button(L("Conseguir una clave en console.anthropic.com")) {
+                NSWorkspace.shared.open(URL(string: "https://console.anthropic.com/settings/keys")!)
+            }
+            .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(Theme.accent)
+        }
+        .padding(14)
+    }
+}
+
+struct CustomSetup: View {
+    @ObservedObject var settings: SettingsStore
+    @Binding var apiKey: String
+    let onSave: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            labeled("Dirección") { TextField("https://api.openai.com/v1", text: $settings.value.aiBaseURL).field() }
+            labeled("Modelo") { TextField(L("p. ej. el nombre del modelo del servicio"), text: $settings.value.aiModelOpenAI).field() }
+            KeyField(kind: .openAICompatible, apiKey: $apiKey, onSave: onSave)
+        }
+        .padding(14)
+    }
+
+    private func labeled<C: View>(_ t: String, @ViewBuilder _ c: () -> C) -> some View {
+        HStack(spacing: 10) {
+            Text(L(t)).font(.system(size: 12)).frame(width: 80, alignment: .leading)
+            c()
+        }
+    }
+}
+
+struct KeyField: View {
+    let kind: AIProviderKind
+    @Binding var apiKey: String
+    let onSave: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("Clave de API").font(.system(size: 12)).frame(width: 80, alignment: .leading)
+            SecureField(APIKeyStore.get(kind) == nil ? L("Pega tu clave") : "••••••••  " + L("(guardada)"), text: $apiKey)
+                .field()
+                .onSubmit(onSave)
+            Button(L("Guardar"), action: onSave).buttonStyle(PillButtonStyle()).disabled(apiKey.isEmpty)
         }
     }
 }

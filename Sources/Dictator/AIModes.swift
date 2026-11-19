@@ -38,15 +38,121 @@ struct DictationMode: Codable, Identifiable, Hashable {
 // MARK: - Proveedor de IA
 
 enum AIProviderKind: String, Codable, CaseIterable, Identifiable {
-    case anthropic, openAICompatible
+    case ollama, lmStudio, anthropic, openAICompatible
     var id: String { rawValue }
     var label: String {
         switch self {
+        case .ollama: L("Ollama")
+        case .lmStudio: L("LM Studio")
         case .anthropic: L("Claude (Anthropic)")
-        case .openAICompatible: L("Compatible con OpenAI (Ollama, LM Studio, OpenAI…)")
+        case .openAICompatible: L("Otro servicio compatible con OpenAI")
         }
     }
-    var needsKey: Bool { self == .anthropic }
+    var detail: String {
+        switch self {
+        case .ollama: L("Gratis. Funciona en tu Mac y el texto no sale de él. Necesita instalar Ollama y descargar un modelo (2–5 GB).")
+        case .lmStudio: L("Gratis. En tu Mac, con la app LM Studio y el modelo que elijas cargado.")
+        case .anthropic: L("De pago por uso, céntimos al mes. La mejor calidad y rápido. El texto se envía a Anthropic.")
+        case .openAICompatible: L("OpenAI, Groq, OpenRouter, Mistral… Con tu clave. El texto se envía a ese servicio.")
+        }
+    }
+    var isLocal: Bool { self == .ollama || self == .lmStudio }
+    var needsKey: Bool { self == .anthropic || self == .openAICompatible }
+    var symbol: String {
+        switch self {
+        case .ollama: "desktopcomputer"
+        case .lmStudio: "cpu"
+        case .anthropic: "sparkles"
+        case .openAICompatible: "network"
+        }
+    }
+
+    var baseURL: String? {
+        switch self {
+        case .ollama: "http://localhost:11434/v1"
+        case .lmStudio: "http://localhost:1234/v1"
+        default: nil
+        }
+    }
+}
+
+/// Modelos de Claude que se ofrecen, de más barato a mejor (precio aproximado de un dictado típico).
+struct ClaudeChoice: Identifiable {
+    let id: String
+    let name: String
+    let note: String
+    static let all: [ClaudeChoice] = [
+        .init(id: "claude-haiku-5-5", name: "Haiku 5.5", note: L("Rápido y muy barato · ≈ 0,12 $ por 1.000 dictados")),
+        .init(id: "claude-sonnet-5-5", name: "Sonnet 5.5", note: L("Equilibrado · ≈ 2,3 $ por 1.000 dictados")),
+        .init(id: "claude-opus-5-5", name: "Opus 5.5", note: L("La mejor calidad · ≈ 4,6 $ por 1.000 dictados")),
+    ]
+}
+
+/// Modelos de Ollama recomendados para reescribir texto en español e inglés.
+struct OllamaChoice: Identifiable {
+    let id: String
+    let note: String
+    static let recommended: [OllamaChoice] = [
+        .init(id: "qwen2.5:7b", note: L("El mejor en español · 4,7 GB · necesita 8 GB de RAM libres")),
+        .init(id: "gemma3:4b", note: L("Equilibrado · 3,3 GB")),
+        .init(id: "llama3.2:3b", note: L("El más ligero y rápido · 2 GB")),
+    ]
+}
+
+/// Detecta Ollama y LM Studio en este Mac y descarga modelos de Ollama.
+enum LocalAI {
+    enum OllamaState: Equatable { case checking, notInstalled, notRunning, running([String]) }
+
+    static var ollamaInstalled: Bool {
+        FileManager.default.fileExists(atPath: "/Applications/Ollama.app")
+            || FileManager.default.fileExists(atPath: "/opt/homebrew/bin/ollama")
+            || FileManager.default.fileExists(atPath: "/usr/local/bin/ollama")
+    }
+
+    static func ollamaState() async -> OllamaState {
+        var req = URLRequest(url: URL(string: "http://localhost:11434/api/tags")!)
+        req.timeoutInterval = 2
+        if let (data, resp) = try? await URLSession.shared.data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200 {
+            let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            let names = (json?["models"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
+            return .running(names)
+        }
+        return ollamaInstalled ? .notRunning : .notInstalled
+    }
+
+    static func openOllama() {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.electron.ollama")
+            ?? (FileManager.default.fileExists(atPath: "/Applications/Ollama.app") ? URL(fileURLWithPath: "/Applications/Ollama.app") : nil) {
+            NSWorkspace.shared.openApplication(at: url, configuration: .init())
+        }
+    }
+
+    /// Descarga un modelo con `ollama pull` (por su API), informando del progreso 0…1.
+    static func pullOllama(_ model: String, progress: @escaping @Sendable (Double) -> Void) async throws {
+        var req = URLRequest(url: URL(string: "http://localhost:11434/api/pull")!)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 3600
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["model": model, "stream": true])
+        let (bytes, resp) = try await URLSession.shared.bytes(for: req)
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw AIError.http((resp as? HTTPURLResponse)?.statusCode ?? 0, "pull") }
+        for try await line in bytes.lines {
+            guard let json = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any] else { continue }
+            if let err = json["error"] as? String { throw AIError.http(0, err) }
+            if let total = json["total"] as? Double, total > 0, let done = json["completed"] as? Double {
+                progress(min(1, done / total))
+            }
+            if (json["status"] as? String) == "success" { progress(1) }
+        }
+    }
+
+    /// Modelos cargados en LM Studio, o nil si no está abierto.
+    static func lmStudioModels() async -> [String]? {
+        var req = URLRequest(url: URL(string: "http://localhost:1234/v1/models")!)
+        req.timeoutInterval = 2
+        guard let (data, resp) = try? await URLSession.shared.data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        return (json?["data"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
+    }
 }
 
 /// Las claves de API se guardan en el Llavero, nunca en settings.json.
@@ -123,7 +229,7 @@ enum AIRewriter {
         let out: String
         switch config.kind {
         case .anthropic: out = try await anthropic(system: system, user: user, config: config)
-        case .openAICompatible: out = try await openAI(system: system, user: user, config: config)
+        default: out = try await openAI(system: system, user: user, config: config)
         }
         // algunos modelos locales piensan en voz alta entre <think>…</think>
         let cleaned = out.replacingOccurrences(of: #"(?s)<think>.*?</think>"#, with: "", options: .regularExpression)
@@ -140,17 +246,21 @@ enum AIRewriter {
         req.setValue("application/json", forHTTPHeaderField: "content-type")
         req.setValue(key, forHTTPHeaderField: "x-api-key")
         req.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
-        // Si el modelo se niega por un filtro de seguridad, la API reintenta en un modelo alternativo.
-        req.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
-        let body: [String: Any] = [
-            "model": config.model.isEmpty ? "claude-opus-5-5" : config.model,
+        let model = config.model.isEmpty ? "claude-opus-5-5" : config.model
+        var body: [String: Any] = [
+            "model": model,
             "max_tokens": 16000,
             "system": system,
             "messages": [["role": "user", "content": user]],
             // reescribir un dictado es una tarea sencilla: poco esfuerzo = menos espera
             "output_config": ["effort": "low"],
-            "fallbacks": "default",
         ]
+        // Opus, Sonnet y Fable: si un filtro de seguridad se niega, la API reintenta en un modelo alternativo.
+        // (Haiku no tiene esta opción.)
+        if !model.contains("haiku") {
+            req.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
+            body["fallbacks"] = "default"
+        }
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, resp) = try await URLSession.shared.data(for: req)
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]

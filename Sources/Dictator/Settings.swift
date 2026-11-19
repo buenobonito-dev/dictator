@@ -161,10 +161,12 @@ struct Settings: Codable, Equatable {
     var saveAudio = true
     var modes: [DictationMode] = DictationMode.defaults
     var activeModeID: String = DictationMode.normalID
-    var aiKind: AIProviderKind = .anthropic
-    var aiBaseURL = "http://localhost:11434/v1"
-    var aiModelAnthropic = "claude-opus-5-5"
-    var aiModelOpenAI = "llama3.2"
+    var aiKind: AIProviderKind = .ollama          // gratis y privado por defecto
+    var aiBaseURL = "https://api.openai.com/v1"   // para «otro servicio compatible»
+    var aiModelAnthropic = "claude-haiku-5-5"
+    var aiModelOpenAI = ""
+    var aiModelOllama = "qwen2.5:7b"
+    var aiModelLMStudio = ""
     var showInDock = false   // si no, solo con la ventana de ajustes abierta
     var onboardingDone = false
 
@@ -177,9 +179,15 @@ struct Settings: Codable, Equatable {
     }
 
     var aiConfig: AIConfig {
-        AIConfig(kind: aiKind, baseURL: aiBaseURL,
-                 model: aiKind == .anthropic ? aiModelAnthropic : aiModelOpenAI,
-                 apiKey: APIKeyStore.get(aiKind))
+        let model: String
+        switch aiKind {
+        case .ollama: model = aiModelOllama
+        case .lmStudio: model = aiModelLMStudio
+        case .anthropic: model = aiModelAnthropic
+        case .openAICompatible: model = aiModelOpenAI
+        }
+        return AIConfig(kind: aiKind, baseURL: aiKind.baseURL ?? aiBaseURL, model: model,
+                        apiKey: aiKind.needsKey ? APIKeyStore.get(aiKind) : nil)
     }
 
     /// Frase que se le pasa a Whisper (vacía si el interruptor está apagado).
@@ -218,6 +226,8 @@ struct Settings: Codable, Equatable {
         aiBaseURL = (try? c.decode(String.self, forKey: .aiBaseURL)) ?? d.aiBaseURL
         aiModelAnthropic = (try? c.decode(String.self, forKey: .aiModelAnthropic)) ?? d.aiModelAnthropic
         aiModelOpenAI = (try? c.decode(String.self, forKey: .aiModelOpenAI)) ?? d.aiModelOpenAI
+        aiModelOllama = (try? c.decode(String.self, forKey: .aiModelOllama)) ?? d.aiModelOllama
+        aiModelLMStudio = (try? c.decode(String.self, forKey: .aiModelLMStudio)) ?? d.aiModelLMStudio
         showInDock = (try? c.decode(Bool.self, forKey: .showInDock)) ?? d.showInDock
         onboardingDone = (try? c.decode(Bool.self, forKey: .onboardingDone)) ?? d.onboardingDone
         if WhisperModel.all.first(where: { $0.id == model }) == nil { model = d.model }

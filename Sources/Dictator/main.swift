@@ -183,6 +183,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSGraphicsContext.restoreGraphicsState()
             try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("menubar.png"))
         }
+        // página de Modos entera (más alta que la pantalla)
+        let modesHost = NSHostingView(rootView: ModesPage(settings: settings, dictator: dictator)
+            .padding(24).frame(width: 640).background(Theme.bg).font(.system(size: 13)))
+        modesHost.frame.size = modesHost.fittingSize
+        let mw = NSWindow(contentRect: modesHost.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        mw.contentView = modesHost
+        mw.orderFront(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { save(modesHost, "modes-full"); mw.orderOut(nil) }
         // indicador: estilos en reposo y grabando, sobre fondo claro
         let ind = NSHostingView(rootView: HStack(spacing: 0) {
             IndicatorPreview(style: .face, active: false)
@@ -359,7 +367,7 @@ if let i = arguments.firstIndex(of: "--selftest"), i + 1 < arguments.count {
         let ctx = DictationContext(appName: "Mail", bundleID: "com.apple.mail", selectedText: "¿Vienes mañana?")
         print("--- prompt ---\n" + AIRewriter.userPrompt(text: "si claro voy", mode: mode, context: ctx))
         for cfg in [AIConfig(kind: .anthropic, baseURL: "", model: "claude-opus-5-5", apiKey: "sk-ant-invalida"),
-                    AIConfig(kind: .openAICompatible, baseURL: "http://localhost:11434/v1", model: "llama3.2", apiKey: nil)] {
+                    AIConfig(kind: .ollama, baseURL: "http://localhost:11434/v1", model: "qwen2.5:7b", apiKey: nil)] {
             do { print("IA \(cfg.kind):", try await AIRewriter.rewrite("hola", mode: mode, context: nil, config: cfg)) }
             catch { print("IA \(cfg.kind) error esperado:", error.localizedDescription) }
         }
