@@ -14,7 +14,7 @@ actor StreamingSession {
     static let sampleRate = 16_000
     static let tick: UInt64 = 100_000_000          // cada cuánto mira el audio (ns)
     static let pauseSamples = 3_200                // 0,2 s de silencio = pausa
-    static let commitSamples = 8 * sampleRate      // consolidar trozos de más de 8 s
+    static let commitSamples = 5 * sampleRate      // consolidar trozos de más de 5 s
 
     private let transcriber: Transcriber
     private let language: String?

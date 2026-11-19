@@ -311,7 +311,7 @@ struct ModelPage: View {
             Card {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Frase de estilo")
-                    Text("Le indica a Whisper cómo escribes (puntuación, tono, idioma).")
+                    Text("Opcional. Le indica a Whisper cómo escribes. Cada palabra añade algo de tiempo a cada dictado, y con el modelo Turbo la puntuación ya sale bien sin ella.")
                         .font(.system(size: 12)).foregroundStyle(Theme.muted)
                     TextEditor(text: $settings.value.initialPrompt)
                         .scrollContentBackground(.hidden)

@@ -288,6 +288,17 @@ func runCommandLine(_ args: [String]) async -> Int32 {
 }
 
 let arguments = CommandLine.arguments
+// Diagnóstico / instalación: registra la app para abrirse al iniciar sesión (SMAppService).
+if arguments.contains("--enable-login") || arguments.contains("--disable-login") {
+    do {
+        try LoginItem.set(arguments.contains("--enable-login"))
+        print("Abrir al iniciar sesión:", LoginItem.isEnabled ? "activado" : (LoginItem.needsApproval ? "pendiente de aprobar" : "desactivado"))
+        exit(0)
+    } catch {
+        FileHandle.standardError.write("Error: \(error)\n".data(using: .utf8)!)
+        exit(1)
+    }
+}
 if arguments.contains("--transcribe") {
     let sem = DispatchSemaphore(value: 0)
     var code: Int32 = 0

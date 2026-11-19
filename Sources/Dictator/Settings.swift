@@ -98,7 +98,7 @@ struct Settings: Codable, Equatable {
     var hotkey: Hotkey = .rightCommand
     var model: String = WhisperModel.defaultID
     var language: String? = nil
-    var initialPrompt: String = L("Hola. Transcripción en español con puntuación correcta.")
+    var initialPrompt: String = ""   // opcional: cada palabra añade tiempo a cada dictado
     var vocabulary: [String] = []
     var replacements: [Replacement] = []
     var restoreClipboard = true

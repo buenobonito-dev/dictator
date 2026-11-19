@@ -77,6 +77,7 @@ actor Transcriber {
             task: .transcribe,
             language: language,
             temperature: 0,
+            temperatureFallbackCount: 2,   // menos reintentos: evita picos de varios segundos
             usePrefillPrompt: true,
             detectLanguage: language == nil,
             skipSpecialTokens: true,

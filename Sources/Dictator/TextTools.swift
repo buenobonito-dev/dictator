@@ -119,7 +119,7 @@ enum Paster {
         }
         let previous = restoreClipboard ? snapshot() : nil
         setClipboard(text)
-        usleep(50_000)
+        usleep(25_000)
         press(9, flags: .maskCommand)          // ⌘V
         if pressEnter {
             usleep(80_000)
