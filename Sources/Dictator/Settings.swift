@@ -99,6 +99,7 @@ struct Settings: Codable, Equatable {
     var model: String = WhisperModel.defaultID
     var language: String? = nil
     var initialPrompt: String = ""   // opcional: cada palabra añade tiempo a cada dictado
+    var useStylePrompt = false       // la frase se guarda aunque esté desactivada
     var vocabulary: [String] = []
     var replacements: [Replacement] = []
     var restoreClipboard = true
@@ -110,6 +111,9 @@ struct Settings: Codable, Equatable {
 
     init() {}
 
+    /// Frase que se le pasa a Whisper (vacía si el interruptor está apagado).
+    var activeStylePrompt: String { useStylePrompt ? initialPrompt : "" }
+
     // Decodificación tolerante: claves que falten toman su valor por defecto.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -118,6 +122,9 @@ struct Settings: Codable, Equatable {
         model = (try? c.decode(String.self, forKey: .model)) ?? d.model
         language = (try? c.decodeIfPresent(String.self, forKey: .language)) ?? d.language
         initialPrompt = (try? c.decode(String.self, forKey: .initialPrompt)) ?? d.initialPrompt
+        // versiones anteriores: si había frase, se usaba
+        useStylePrompt = (try? c.decode(Bool.self, forKey: .useStylePrompt))
+            ?? !initialPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         vocabulary = (try? c.decode([String].self, forKey: .vocabulary)) ?? d.vocabulary
         replacements = (try? c.decode([Replacement].self, forKey: .replacements)) ?? d.replacements
         restoreClipboard = (try? c.decode(Bool.self, forKey: .restoreClipboard)) ?? d.restoreClipboard
@@ -181,7 +188,7 @@ enum LegacyImport {
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
         if let h = obj["hotkey"] as? String, let hk = Hotkey(rawValue: h) { s.hotkey = hk }
         if let l = obj["language"] as? String { s.language = l }
-        if let p = obj["initial_prompt"] as? String { s.initialPrompt = p }
+        if let p = obj["initial_prompt"] as? String { s.initialPrompt = p; s.useStylePrompt = !p.isEmpty }
         if let v = obj["vocabulary"] as? [String] { s.vocabulary = v }
         if let r = obj["replacements"] as? [String: String] {
             s.replacements = r.sorted { $0.key < $1.key }.map { Replacement(from: $0.key, to: $0.value) }

@@ -158,7 +158,7 @@ final class DictationController: ObservableObject {
         recording = true
         let s = settings.value
         let session = StreamingSession(transcriber: transcriber, language: s.language,
-                                       prompt: TextTools.prompt(initial: s.initialPrompt, vocabulary: s.vocabulary))
+                                       prompt: TextTools.prompt(initial: s.activeStylePrompt, vocabulary: s.vocabulary))
         self.session = session
         let recorder = recorder
         Task { await session.start(snapshot: { recorder.snapshot() }) }
@@ -202,7 +202,7 @@ final class DictationController: ObservableObject {
         }
         busy = true
         let s = settings.value
-        let prompt = TextTools.prompt(initial: s.initialPrompt, vocabulary: s.vocabulary)
+        let prompt = TextTools.prompt(initial: s.activeStylePrompt, vocabulary: s.vocabulary)
         Task {
             defer { busy = false }
             do {

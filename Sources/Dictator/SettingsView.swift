@@ -309,18 +309,20 @@ struct ModelPage: View {
 
             SectionTitle("Contexto")
             Card {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Frase de estilo")
-                    Text("Opcional. Le indica a Whisper cómo escribes. Cada palabra añade algo de tiempo a cada dictado, y con el modelo Turbo la puntuación ya sale bien sin ella.")
-                        .font(.system(size: 12)).foregroundStyle(Theme.muted)
-                    TextEditor(text: $settings.value.initialPrompt)
-                        .scrollContentBackground(.hidden)
-                        .font(.system(size: 13))
-                        .frame(minHeight: 54)
-                        .padding(6)
-                        .background(RoundedRectangle(cornerRadius: 7).fill(Theme.input))
+                Row(title: "Usar frase de estilo",
+                    detail: "Le indica a Whisper cómo escribes. Cada palabra añade algo de tiempo a cada dictado, y con el modelo Turbo la puntuación ya sale bien sin ella.",
+                    divider: false) {
+                    Toggle("", isOn: $settings.value.useStylePrompt).toggleStyle(AccentToggleStyle())
                 }
-                .padding(16)
+                TextEditor(text: $settings.value.initialPrompt)
+                    .scrollContentBackground(.hidden)
+                    .font(.system(size: 13))
+                    .frame(minHeight: 54)
+                    .padding(6)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Theme.input))
+                    .padding(.horizontal, 16).padding(.bottom, 16)
+                    .disabled(!settings.value.useStylePrompt)
+                    .opacity(settings.value.useStylePrompt ? 1 : 0.45)
             }
         }
     }
