@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         settings = SettingsStore()
         ModelStorage.cleanLegacyCaches()
+        DispatchQueue.global(qos: .utility).async { AudioArchive.prune() }
         history = HistoryStore(importLegacy: settings.isFirstRun)
         dictator = DictationController(settings: settings, history: history)
         hud = RecorderHUD(meter: dictator.recorder.meter)
@@ -69,7 +70,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    func applicationWillTerminate(_ notification: Notification) { settings?.save() }
+    func applicationWillTerminate(_ notification: Notification) {
+        AudioDucker.shared.restore()      // nunca dejar el Mac en silencio
+        settings?.save()
+    }
 
     // MARK: ventana de ajustes
 
@@ -321,7 +325,8 @@ func runCommandLine(_ args: [String]) async -> Int32 {
         let repeats = Int(value("--repeat") ?? "1") ?? 1
         for _ in 0..<repeats {
             let t1 = Date()
-            let text = try await t.transcribe(audio, language: value("--language"), prompt: value("--prompt"))
+            let text = try await t.transcribe(audio, language: value("--language"), prompt: value("--prompt"),
+                                              translate: args.contains("--translate"))
             print(text)
             FileHandle.standardError.write(String(format: "%.1f s de audio en %.2f s\n",
                 Double(audio.count) / 16_000, Date().timeIntervalSince(t1)).data(using: .utf8)!)
@@ -334,6 +339,35 @@ func runCommandLine(_ args: [String]) async -> Int32 {
 }
 
 let arguments = CommandLine.arguments
+// Autoprueba de las piezas sin interfaz:  Dictator --selftest <audio>
+if let i = arguments.firstIndex(of: "--selftest"), i + 1 < arguments.count {
+    let url = URL(fileURLWithPath: arguments[i + 1])
+    let sem = DispatchSemaphore(value: 0)
+    Task.detached {
+        do {
+            let a = try MediaDecoder.samples(from: url)
+            print("decodificar:", url.lastPathComponent, "→", a.count, "muestras =", String(format: "%.2f s", Double(a.count) / 16_000))
+            AudioArchive.save(a, id: "selftest")
+            let b = AudioArchive.load("selftest") ?? []
+            print("archivo de audio:", AudioArchive.exists("selftest"), "· recuperadas", b.count, "muestras")
+            AudioArchive.delete("selftest")
+            print("borrado:", !AudioArchive.exists("selftest"))
+        } catch { print("ERROR decodificar:", error) }
+        AudioDucker.shared.duck(); usleep(400_000); AudioDucker.shared.restore()
+        print("silenciar/restaurar: ok")
+        let mode = DictationMode(name: "t", instructions: "Hazlo formal.")
+        let ctx = DictationContext(appName: "Mail", bundleID: "com.apple.mail", selectedText: "¿Vienes mañana?")
+        print("--- prompt ---\n" + AIRewriter.userPrompt(text: "si claro voy", mode: mode, context: ctx))
+        for cfg in [AIConfig(kind: .anthropic, baseURL: "", model: "claude-opus-5-5", apiKey: "sk-ant-invalida"),
+                    AIConfig(kind: .openAICompatible, baseURL: "http://localhost:11434/v1", model: "llama3.2", apiKey: nil)] {
+            do { print("IA \(cfg.kind):", try await AIRewriter.rewrite("hola", mode: mode, context: nil, config: cfg)) }
+            catch { print("IA \(cfg.kind) error esperado:", error.localizedDescription) }
+        }
+        sem.signal()
+    }
+    sem.wait()
+    exit(0)
+}
 // Diagnóstico / instalación: registra la app para abrirse al iniciar sesión (SMAppService).
 if arguments.contains("--enable-login") || arguments.contains("--disable-login") {
     do {

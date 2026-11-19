@@ -8,9 +8,12 @@ struct HistoryEntry: Codable, Identifiable, Hashable {
     var app: String?
     var audioSeconds: Double
     var processSeconds: Double
+    /// Modo usado (si no es el normal) y el texto antes de que la IA lo reescribiera.
+    var mode: String?
+    var original: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, ts, text, app
+        case id, ts, text, app, mode, original
         case audioSeconds = "audio_s"
         case processSeconds = "proc_s"
     }
@@ -32,6 +35,8 @@ struct HistoryEntry: Codable, Identifiable, Hashable {
         app = try c.decodeIfPresent(String.self, forKey: .app)
         audioSeconds = (try? c.decode(Double.self, forKey: .audioSeconds)) ?? 0
         processSeconds = (try? c.decode(Double.self, forKey: .processSeconds)) ?? 0
+        mode = try? c.decodeIfPresent(String.self, forKey: .mode)
+        original = try? c.decodeIfPresent(String.self, forKey: .original)
     }
 
     var date: Date { Date(timeIntervalSince1970: ts) }
@@ -62,11 +67,19 @@ final class HistoryStore: ObservableObject {
 
     func delete(id: String) {
         items.removeAll { $0.id == id }
+        AudioArchive.delete(id)
         save()
     }
 
     func clear() {
         items = []
+        AudioArchive.deleteAll()
+        save()
+    }
+
+    func update(id: String, text: String) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        items[i].text = text
         save()
     }
 

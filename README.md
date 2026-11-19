@@ -34,6 +34,8 @@ While you record, a small grumpy face with a toothbrush moustache floats at the 
 - **Fast:** it transcribes while you speak, at every natural pause, so the text is usually ready the moment you release the key.
 - **Pastes and restores your clipboard**; optional Enter after pasting.
 - Searchable **history** with stats.
+- **AI modes:** before pasting, an AI can rewrite your dictation as an email, a chat message, notes, natural English, or with your own instructions. Use Claude (Anthropic API key) or any OpenAI-compatible server — including **Ollama or LM Studio running on your Mac**, so nothing leaves it. Modes can switch automatically per app and can use context (the app and your selected text).
+- **Translate to English** (Whisper Small/Base), **transcribe audio and video files** (drag them onto History), **replay and re-transcribe** past dictations, and **mute your Mac's audio while recording**.
 - Menu bar icon, optional Dock icon, launch at login. The microphone is **only open while recording**.
 
 The app is in **English and Spanish** and follows your Mac's language. Want it in yours? Add `Resources/<language>.lproj/Localizable.strings` (copy the English one) and open a pull request.
@@ -62,7 +64,7 @@ The app is in **English and Spanish** and follows your Mac's language. Want it i
 
 ### Privacy
 
-Everything runs **on your Mac**. No accounts, no servers, no analytics. The only network access is the one-time model download from Hugging Face. Data lives in `~/Library/Application Support/io.github.dictator.Dictator/`.
+Everything runs **on your Mac**. No accounts, no servers, no analytics. **Exception:** AI modes send the dictated text (and, if enabled, the context) to the AI service you choose — unless it's a local server like Ollama. Normal mode sends nothing. The only network access is the one-time model download from Hugging Face. Data lives in `~/Library/Application Support/io.github.dictator.Dictator/`.
 
 ### Build from source
 
@@ -105,6 +107,8 @@ Mientras grabas, en la parte inferior de la pantalla aparece la cara del dictado
 - **Rápido:** transcribe mientras hablas, en cada pausa natural, así que al soltar la tecla el texto suele estar ya listo.
 - **Pega y restaura tu portapapeles**. Opción de pulsar Enter tras pegar (ideal para chats).
 - **Historial** buscable con estadísticas: palabras dictadas y tiempo ahorrado frente a teclear.
+- **Modos con IA:** antes de pegar, una IA puede reescribir el dictado como correo, mensaje, notas, inglés natural o con tus propias instrucciones. Funciona con Claude (clave de API de Anthropic) o con cualquier servidor compatible con OpenAI, incluidos **Ollama o LM Studio en tu propio Mac**, para que nada salga de él. Los modos pueden cambiar solos según la app y usar contexto (la app y el texto seleccionado).
+- **Traducir al inglés** (Whisper Small/Base), **transcribir archivos de audio y vídeo** (arrástralos al Historial), **volver a escuchar y transcribir** dictados anteriores y **silenciar el audio del Mac mientras grabas**.
 - Icono en la barra de menús, Dock opcional, abrir al iniciar sesión.
 - Interfaz en **español e inglés**, según el idioma de tu Mac.
 - El micrófono **solo se abre mientras grabas**.
@@ -139,6 +143,7 @@ La sección **Permisos** de la app comprueba cada uno y abre su panel en *Ajuste
 ### Privacidad
 
 - Todo se procesa **en tu Mac**. Tu voz y tus textos nunca salen del ordenador.
+- **Excepción:** los modos con IA envían el texto dictado (y el contexto, si lo activas) al servicio de IA que elijas, salvo que sea un servidor local como Ollama. El modo Normal no envía nada. Las claves de API se guardan en el Llavero.
 - Sin cuentas, sin servidores, sin analíticas ni telemetría.
 - La única conexión a internet es la **descarga del modelo** desde Hugging Face ([argmaxinc/whisperkit-coreml](https://huggingface.co/argmaxinc/whisperkit-coreml)).
 - Datos guardados en `~/Library/Application Support/io.github.dictator.Dictator/` (ajustes, historial y modelos). Puedes borrar el historial desde la app o eliminar esa carpeta.

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, model, vocabulary, history, permissions, about
+    case general, model, vocabulary, modes, history, permissions, about
     var id: String { rawValue }
 
     var title: String {
@@ -10,6 +10,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .general: L("General")
         case .model: L("Modelo e idioma")
         case .vocabulary: L("Vocabulario")
+        case .modes: L("Modos")
         case .history: L("Historial")
         case .permissions: L("Permisos")
         case .about: L("Acerca de")
@@ -21,6 +22,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .general: "gearshape"
         case .model: "waveform"
         case .vocabulary: "text.book.closed"
+        case .modes: "wand.and.stars"
         case .history: "clock"
         case .permissions: "lock.shield"
         case .about: "info.circle"
@@ -48,7 +50,8 @@ struct SettingsRootView: View {
                     case .general: GeneralPage(dictator: dictator, settings: settings, history: history)
                     case .model: ModelPage(dictator: dictator, settings: settings)
                     case .vocabulary: VocabularyPage(settings: settings)
-                    case .history: HistoryPage(history: history)
+                    case .modes: ModesPage(settings: settings, dictator: dictator)
+                    case .history: HistoryPage(history: history, dictator: dictator, settings: settings)
                     case .permissions: PermissionsPage(dictator: dictator)
                     case .about: AboutPage()
                     }
@@ -254,6 +257,9 @@ struct GeneralPage: View {
                 Row(title: "Sonidos") {
                     Toggle("", isOn: $settings.value.sounds).toggleStyle(AccentToggleStyle())
                 }
+                Row(title: "Silenciar el audio mientras grabas", detail: "Para que la música no se cuele en el dictado.") {
+                    Toggle("", isOn: $settings.value.duckAudio).toggleStyle(AccentToggleStyle())
+                }
                 Row(title: "Restaurar portapapeles") {
                     Toggle("", isOn: $settings.value.restoreClipboard).toggleStyle(AccentToggleStyle())
                 }
@@ -376,12 +382,21 @@ struct ModelPage: View {
 
             SectionTitle("Idioma")
             Card {
-                Row(title: "Idioma de dictado", detail: "Fíjalo si siempre hablas el mismo.",
-                    divider: false) {
+                Row(title: "Idioma de dictado", detail: "Fíjalo si siempre hablas el mismo.") {
                     Picker("", selection: $settings.value.language) {
                         ForEach(languages, id: \.name) { Text(L($0.name)).tag($0.code) }
                     }
                     .labelsHidden().frame(width: 200)
+                }
+                Row(title: "Traducir al inglés",
+                    detail: WhisperModel.named(settings.value.model).canTranslate
+                        ? "Hablas en cualquier idioma y escribe en inglés (traducción literal)."
+                        : "Turbo y Parakeet no traducen. Usa Small o Base, o el modo «Inglés» (con IA, más natural).",
+                    divider: false) {
+                    Toggle("", isOn: Binding(get: { settings.value.translateToEnglish && WhisperModel.named(settings.value.model).canTranslate },
+                                             set: { settings.value.translateToEnglish = $0 }))
+                        .toggleStyle(AccentToggleStyle())
+                        .disabled(!WhisperModel.named(settings.value.model).canTranslate)
                 }
             }
 
@@ -653,6 +668,10 @@ struct FlowLayout: Layout {
 
 struct HistoryPage: View {
     @ObservedObject var history: HistoryStore
+    @ObservedObject var dictator: DictationController
+    @ObservedObject var settings: SettingsStore
+    @ObservedObject private var player = AudioPlayback.shared
+    @ViewState private var dropping = false
     @ViewState private var query = ""
     @ViewState private var copiedID: String?
 
@@ -685,10 +704,21 @@ struct HistoryPage: View {
             PageHeader(title: "Historial", subtitle: "Todo lo que has dictado, guardado solo en este Mac.")
             HStack(spacing: 8) {
                 TextField("Buscar…", text: $query).field()
+                Button(L("Transcribir archivo…")) { dictator.chooseFileToTranscribe() }
+                    .buttonStyle(PillButtonStyle())
                 Button("Borrar todo", action: confirmClear).buttonStyle(PillButtonStyle(danger: true))
                     .disabled(history.items.isEmpty)
             }
             .padding(.top, 14).padding(.bottom, 4)
+            HStack(spacing: 8) {
+                Toggle("", isOn: $settings.value.saveAudio).toggleStyle(AccentToggleStyle())
+                Text(L("Guardar el audio %d días para escucharlo o volver a transcribirlo · %@", AudioArchive.keepDays,
+                       ModelStorage.format(AudioArchive.totalSize)))
+                    .font(.system(size: 11)).foregroundStyle(Theme.muted)
+            }
+            .padding(.top, 6)
+            Text("También puedes arrastrar aquí un audio o un vídeo para transcribirlo.")
+                .font(.system(size: 11)).foregroundStyle(Theme.faint).padding(.top, 4)
 
             if filtered.isEmpty {
                 Text(query.isEmpty ? L("Aún no has dictado nada. Prueba ahora: mantén tu atajo y habla.") : L("Sin resultados"))
@@ -702,15 +732,36 @@ struct HistoryPage: View {
                     ForEach(group.items) { e in
                         HistoryRow(entry: e, copied: copiedID == e.id,
                                    last: e.id == group.items.last?.id,
+                                   playing: player.playingID == e.id,
                                    onCopy: {
                                        Paster.setClipboard(e.text)
                                        copiedID = e.id
                                    },
-                                   onDelete: { history.delete(id: e.id) })
+                                   onDelete: { history.delete(id: e.id) },
+                                   onPlay: { player.toggle(e.id) },
+                                   onRetranscribe: { dictator.retranscribe(e) })
                     }
                 }
             }
         }
+        .onDrop(of: [.fileURL], isTargeted: $dropping) { handleDrop($0) }
+        .overlay {
+            if dropping {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Theme.accentSoft))
+                    .overlay(Text("Suelta para transcribir").fontWeight(.semibold).foregroundStyle(Theme.accent))
+            }
+        }
+    }
+
+    private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
+        guard let p = providers.first else { return false }
+        _ = p.loadObject(ofClass: URL.self) { url, _ in
+            guard let url else { return }
+            DispatchQueue.main.async { dictator.transcribeFile(url) }
+        }
+        return true
     }
 
     private func confirmClear() {
@@ -728,8 +779,12 @@ struct HistoryRow: View {
     let entry: HistoryEntry
     let copied: Bool
     let last: Bool
+    var playing = false
     let onCopy: () -> Void
     let onDelete: () -> Void
+    var onPlay: () -> Void = {}
+    var onRetranscribe: () -> Void = {}
+    @ViewState private var showOriginal = false
     @ViewState private var hovering = false
 
     var body: some View {
@@ -738,15 +793,39 @@ struct HistoryRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(entry.text).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(meta).font(.system(size: 11)).foregroundStyle(Theme.faint)
+                    HStack(spacing: 6) {
+                        if let m = entry.mode { Tag(m.uppercased()) }
+                        Text(meta).font(.system(size: 11)).foregroundStyle(Theme.faint)
+                        if entry.original != nil {
+                            Button(showOriginal ? L("Ocultar original") : L("Ver original")) { showOriginal.toggle() }
+                                .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(Theme.accent)
+                        }
+                    }
+                    if showOriginal, let o = entry.original {
+                        Text(o).font(.system(size: 12)).foregroundStyle(Theme.muted).textSelection(.enabled)
+                            .padding(8).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.input))
+                    }
                 }
                 HStack(spacing: 2) {
+                    if AudioArchive.exists(entry.id) {
+                        Button(action: onPlay) {
+                            Image(systemName: playing ? "stop.fill" : "play.fill").font(.system(size: 11))
+                        }
+                        .buttonStyle(.plain).foregroundStyle(Theme.accent).frame(width: 24, height: 24)
+                        .help(playing ? L("Parar") : L("Escuchar"))
+                        Button(action: onRetranscribe) {
+                            Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .semibold))
+                        }
+                        .buttonStyle(.plain).foregroundStyle(Theme.muted).frame(width: 24, height: 24)
+                        .help(L("Volver a transcribir con el modelo actual"))
+                    }
                     Button(copied ? L("Copiado") : L("Copiar"), action: onCopy).buttonStyle(PillButtonStyle())
                     Button(action: onDelete) { Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)) }
                         .buttonStyle(.plain).foregroundStyle(Theme.muted).frame(width: 24, height: 24)
                         .help("Eliminar")
                 }
-                .opacity(hovering || copied ? 1 : 0)
+                .opacity(hovering || copied || playing ? 1 : 0)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             .contentShape(Rectangle())

@@ -10,6 +10,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let openSettings: (SettingsTab) -> Void
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let recentMenu = NSMenu()
+    private let modeMenu = NSMenu()
     private var cancellables = Set<AnyCancellable>()
     private var currentIcon = ""
     private var lookTimer: Timer?
@@ -33,6 +34,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let recent = NSMenuItem(title: L("Recientes"), action: nil, keyEquivalent: "")
         recent.submenu = recentMenu
         menu.addItem(recent)
+        let modes = NSMenuItem(title: L("Modo"), action: nil, keyEquivalent: "")
+        modes.submenu = modeMenu
+        menu.addItem(modes)
+        menu.addItem(entry(L("Transcribir archivo…"), #selector(transcribeFile)))
         menu.addItem(entry(L("Historial…"), #selector(showHistory)))
         menu.addItem(entry(L("Ajustes…"), #selector(showSettings), key: ","))
         menu.addItem(.separator())
@@ -79,6 +84,19 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         statusLine.title = dictator.statusText
+        modeMenu.removeAllItems()
+        let s = dictator.settings.value
+        for m in s.modes {
+            let i = entry(m.name, #selector(pickMode(_:)))
+            i.representedObject = m.id
+            i.state = m.id == s.activeModeID ? .on : .off
+            if !m.apps.isEmpty {
+                i.toolTip = L("Automático en: %@", m.apps.compactMap(AppPicker.displayName).joined(separator: ", "))
+            }
+            modeMenu.addItem(i)
+        }
+        modeMenu.addItem(.separator())
+        modeMenu.addItem(entry(L("Editar modos…"), #selector(showModes)))
         recentMenu.removeAllItems()
         let items = dictator.history.items.prefix(8)
         if items.isEmpty {
@@ -99,6 +117,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         if let t = sender.representedObject as? String { Paster.setClipboard(t) }
     }
     @objc private func showHistory() { openSettings(.history) }
+    @objc private func showModes() { openSettings(.modes) }
+    @objc private func transcribeFile() { dictator.chooseFileToTranscribe() }
+    @objc private func pickMode(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? String { dictator.settings.value.activeModeID = id }
+    }
     @objc private func showSettings() { openSettings(.general) }
     @objc private func showAbout() { openSettings(.about) }
     @objc private func donate() { NSWorkspace.shared.open(AppInfo.donationOrFallbackURL) }

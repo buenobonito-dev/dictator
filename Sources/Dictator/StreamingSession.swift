@@ -19,6 +19,7 @@ actor StreamingSession {
     private let transcriber: Transcriber
     private let language: String?
     private let prompt: String?
+    private let translate: Bool
 
     private var committed: [String] = []
     private var committedEnd = 0
@@ -27,10 +28,11 @@ actor StreamingSession {
     private(set) var speculations = 0
     private(set) var reusedSpeculation = false
 
-    init(transcriber: Transcriber, language: String?, prompt: String?) {
+    init(transcriber: Transcriber, language: String?, prompt: String?, translate: Bool = false) {
         self.transcriber = transcriber
         self.language = language
         self.prompt = prompt
+        self.translate = translate
     }
 
     /// Empieza a vigilar el audio. `snapshot` devuelve todo lo grabado hasta ahora.
@@ -65,7 +67,7 @@ actor StreamingSession {
             pieces.append(spec.text)               // nada nuevo desde la última pausa: ya estaba hecho
             reusedSpeculation = true
         } else if n - start >= Self.sampleRate / 4, !Self.isSilent(audio[start..<n], level: level) {
-            pieces.append(try await transcriber.transcribe(Array(audio[start..<n]), language: language, prompt: prompt))
+            pieces.append(try await transcriber.transcribe(Array(audio[start..<n]), language: language, prompt: prompt, translate: translate))
         }
         return pieces
     }
@@ -84,9 +86,9 @@ actor StreamingSession {
               !Self.isSilent(audio[lastEnd..<(n - Self.pauseSamples)], level: level) else { return }
 
         let segment = Array(audio[start..<n])
-        let (transcriber, language, prompt) = (self.transcriber, self.language, self.prompt)
+        let (transcriber, language, prompt, translate) = (self.transcriber, self.language, self.prompt, self.translate)
         // Tarea no estructurada: si se cancela el bucle, esta transcripción termina igualmente.
-        let text = await Task { try? await transcriber.transcribe(segment, language: language, prompt: prompt) }.value
+        let text = await Task { try? await transcriber.transcribe(segment, language: language, prompt: prompt, translate: translate) }.value
         speculations += 1
         guard let text, start == committedEnd else { return }
         if n - start >= Self.commitSamples {

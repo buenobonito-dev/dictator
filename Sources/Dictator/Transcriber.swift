@@ -97,7 +97,7 @@ actor Transcriber {
         loadedModel = model
     }
 
-    func transcribe(_ audio: [Float], language: String?, prompt: String?) async throws -> String {
+    func transcribe(_ audio: [Float], language: String?, prompt: String?, translate: Bool = false) async throws -> String {
         if let parakeet {
             // Parakeet necesita al menos ~1 s de audio.
             let samples = audio.count < 16_000 ? audio + [Float](repeating: 0, count: 16_000 - audio.count) : audio
@@ -109,7 +109,7 @@ actor Transcriber {
         guard let w = whisper else { throw NSError(domain: "Dictator", code: 1,
             userInfo: [NSLocalizedDescriptionKey: L("El modelo aún no está cargado")]) }
         var options = DecodingOptions(
-            task: .transcribe,
+            task: translate ? .translate : .transcribe,
             language: language,
             temperature: 0,
             temperatureFallbackCount: 2,   // menos reintentos: evita picos de varios segundos

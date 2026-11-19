@@ -97,6 +97,9 @@ struct WhisperModel: Identifiable, Hashable {
     /// Parakeet no admite vocabulario ni frase de estilo.
     var supportsPrompt: Bool { engine == .whisper }
 
+    /// Whisper Turbo se entrenó solo para transcribir: no traduce. Small y Base sí.
+    var canTranslate: Bool { engine == .whisper && !id.contains("turbo") }
+
     static let all: [WhisperModel] = [
         .init(id: "openai_whisper-large-v3-v20240930_turbo_632MB", name: "Turbo",
               detail: "Casi la máxima precisión, y ligero.",
@@ -153,10 +156,31 @@ struct Settings: Codable, Equatable {
     /// Posición libre: centro de la carita como fracción de la pantalla (0…1).
     var indicatorCustomX: Double = 0.5
     var indicatorCustomY: Double = 0.08
+    var translateToEnglish = false
+    var duckAudio = true
+    var saveAudio = true
+    var modes: [DictationMode] = DictationMode.defaults
+    var activeModeID: String = DictationMode.normalID
+    var aiKind: AIProviderKind = .anthropic
+    var aiBaseURL = "http://localhost:11434/v1"
+    var aiModelAnthropic = "claude-opus-5-5"
+    var aiModelOpenAI = "llama3.2"
     var showInDock = false   // si no, solo con la ventana de ajustes abierta
     var onboardingDone = false
 
     init() {}
+
+    /// Modo que toca: el de la app donde dictas, si alguno la tiene asignada; si no, el activo.
+    func mode(for bundleID: String?) -> DictationMode {
+        if let b = bundleID, let m = modes.first(where: { $0.apps.contains(b) }) { return m }
+        return modes.first { $0.id == activeModeID } ?? modes[0]
+    }
+
+    var aiConfig: AIConfig {
+        AIConfig(kind: aiKind, baseURL: aiBaseURL,
+                 model: aiKind == .anthropic ? aiModelAnthropic : aiModelOpenAI,
+                 apiKey: APIKeyStore.get(aiKind))
+    }
 
     /// Frase que se le pasa a Whisper (vacía si el interruptor está apagado).
     var activeStylePrompt: String { useStylePrompt ? initialPrompt : "" }
@@ -184,6 +208,16 @@ struct Settings: Codable, Equatable {
             ?? (showRecorder ? .always : .never)
         indicatorCustomX = (try? c.decode(Double.self, forKey: .indicatorCustomX)) ?? d.indicatorCustomX
         indicatorCustomY = (try? c.decode(Double.self, forKey: .indicatorCustomY)) ?? d.indicatorCustomY
+        translateToEnglish = (try? c.decode(Bool.self, forKey: .translateToEnglish)) ?? d.translateToEnglish
+        duckAudio = (try? c.decode(Bool.self, forKey: .duckAudio)) ?? d.duckAudio
+        saveAudio = (try? c.decode(Bool.self, forKey: .saveAudio)) ?? d.saveAudio
+        modes = (try? c.decode([DictationMode].self, forKey: .modes)) ?? d.modes
+        if !modes.contains(where: { $0.id == DictationMode.normalID }) { modes.insert(DictationMode.defaults[0], at: 0) }
+        activeModeID = (try? c.decode(String.self, forKey: .activeModeID)) ?? d.activeModeID
+        aiKind = (try? c.decode(AIProviderKind.self, forKey: .aiKind)) ?? d.aiKind
+        aiBaseURL = (try? c.decode(String.self, forKey: .aiBaseURL)) ?? d.aiBaseURL
+        aiModelAnthropic = (try? c.decode(String.self, forKey: .aiModelAnthropic)) ?? d.aiModelAnthropic
+        aiModelOpenAI = (try? c.decode(String.self, forKey: .aiModelOpenAI)) ?? d.aiModelOpenAI
         showInDock = (try? c.decode(Bool.self, forKey: .showInDock)) ?? d.showInDock
         onboardingDone = (try? c.decode(Bool.self, forKey: .onboardingDone)) ?? d.onboardingDone
         if WhisperModel.all.first(where: { $0.id == model }) == nil { model = d.model }
