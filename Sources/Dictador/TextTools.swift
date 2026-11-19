@@ -35,6 +35,35 @@ enum TextTools {
         return out
     }
 
+    /// Une los trozos transcritos, quitando alucinaciones, y aplica los reemplazos.
+    static func clean(_ pieces: [String], settings s: Settings) -> String {
+        let kept = pieces
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && !isHallucination($0) && !onlyVocabulary($0, vocabulary: s.vocabulary) }
+        return applyReplacements(join(kept, vocabulary: s.vocabulary), s.replacements)
+    }
+
+    /// Une trozos transcritos por separado. Whisper empieza cada trozo con mayúscula; si el
+    /// anterior no acababa en punto, la frase sigue, así que se pasa a minúscula (salvo nombres
+    /// del vocabulario, siglas o «I»).
+    static func join(_ pieces: [String], vocabulary: [String]) -> String {
+        var out = ""
+        for p in pieces {
+            guard !out.isEmpty else { out = p; continue }
+            var next = p
+            let ended = out.last.map { ".?!…:;\"»)".contains($0) } ?? true
+            let firstWord = String(next.prefix { $0.isLetter || $0.isNumber })
+            let keep = firstWord.count > 1 && firstWord == firstWord.uppercased()   // sigla
+                || firstWord == "I"
+                || vocabulary.contains { $0.split(separator: " ").first.map(String.init)?.caseInsensitiveCompare(firstWord) == .orderedSame }
+            if !ended, !keep, let f = next.first, f.isUppercase {
+                next = f.lowercased() + next.dropFirst()
+            }
+            out += " " + next
+        }
+        return out
+    }
+
     static func prompt(initial: String, vocabulary: [String]) -> String? {
         var p = initial.trimmingCharacters(in: .whitespacesAndNewlines)
         let vocab = vocabulary.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }

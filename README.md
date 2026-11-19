@@ -31,6 +31,7 @@ While you record, a small grumpy face with a toothbrush moustache floats at the 
 - **One key** (right ⌘ by default): *hold* to talk, *tap* for hands-free (tap again to finish), *Esc* to cancel. Using the key for a shortcut (⌘C, ⌘Tab…) cancels automatically.
 - **Local transcription** with [WhisperKit](https://github.com/argmaxinc/WhisperKit) and Whisper *large-v3-turbo* on the Neural Engine. The model is downloaded once on first launch.
 - Fixed or automatic **language**, style prompt, **custom vocabulary** and **automatic replacements**.
+- **Fast:** it transcribes while you speak, at every natural pause, so the text is usually ready the moment you release the key.
 - **Pastes and restores your clipboard**; optional Enter after pasting.
 - Searchable **history** with stats.
 - Menu bar icon, optional Dock icon, launch at login. The microphone is **only open while recording**.
@@ -101,6 +102,7 @@ Mientras grabas, en la parte inferior de la pantalla aparece la cara del dictado
   - *Esc* → cancela. Si usas la tecla para un atajo (⌘C, ⌘Tab…), la grabación se cancela sola.
 - **Transcripción local** con [WhisperKit](https://github.com/argmaxinc/WhisperKit) y Whisper *large-v3-turbo* en el Neural Engine. El modelo se descarga una vez en el primer arranque.
 - **Idioma fijo o automático**, frase de estilo, **vocabulario propio** (nombres, marcas, jerga) y **reemplazos automáticos** («cloud code» → «Claude Code»).
+- **Rápido:** transcribe mientras hablas, en cada pausa natural, así que al soltar la tecla el texto suele estar ya listo.
 - **Pega y restaura tu portapapeles**. Opción de pulsar Enter tras pegar (ideal para chats).
 - **Historial** buscable con estadísticas: palabras dictadas y tiempo ahorrado frente a teclear.
 - Icono en la barra de menús, Dock opcional, abrir al iniciar sesión.

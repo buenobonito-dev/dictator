@@ -11,6 +11,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let recentMenu = NSMenu()
     private var cancellables = Set<AnyCancellable>()
     private var currentIcon = ""
+    private var lookTimer: Timer?
 
     init(dictator: Dictator, openSettings: @escaping (SettingsTab) -> Void) {
         self.dictator = dictator
@@ -53,6 +54,18 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         if kind != currentIcon {
             currentIcon = kind
             item.button?.image = Self.icon(kind)
+            // transcribiendo / cargando: los ojos miran a un lado y a otro
+            lookTimer?.invalidate()
+            lookTimer = nil
+            if kind == "busy" {
+                var step = 0
+                lookTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: true) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        step += 1
+                        self?.item.button?.image = Self.icon("busy", look: [0, 1, 0, -1][step % 4])
+                    }
+                }
+            }
         }
         statusLine.title = dictator.statusText
     }
@@ -84,42 +97,48 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func donate() { NSWorkspace.shared.open(AppInfo.donationOrFallbackURL) }
     @objc private func quit() { NSApp.terminate(nil) }
 
-    /// Iconos «template» (macOS los tiñe según el tema), dibujados en código.
-    static func icon(_ kind: String) -> NSImage {
-        let size = NSSize(width: 22, height: 22)
-        let img = NSImage(size: size, flipped: false) { rect in
+    /// Icono «template» de la barra de menús (macOS lo tiñe según el tema), en vectorial.
+    /// - idle: la cara en contorno
+    /// - rec: la cara rellena, con el bigote más grande
+    /// - busy: contorno, con los ojos mirando a un lado (`look` de -1 a 1)
+    static func icon(_ kind: String, look: CGFloat = 0) -> NSImage {
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
             let c = NSPoint(x: rect.midX, y: rect.midY)
-            NSColor.black.setFill()
-            switch kind {
-            case "rec":
-                let r: CGFloat = 6.6
-                NSBezierPath(ovalIn: NSRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)).fill()
-            case "busy":
-                let r: CGFloat = 1.75
-                for dx in [-5.5, 0, 5.5] as [CGFloat] {
-                    NSBezierPath(ovalIn: NSRect(x: c.x + dx - r, y: c.y - r, width: 2 * r, height: 2 * r)).fill()
-                }
-            default:
-                // cara rellena con ojos y bigote recortados
-                let r: CGFloat = 9.2
-                NSBezierPath(ovalIn: NSRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)).fill()
-                NSGraphicsContext.current?.compositingOperation = .clear
-                for sx in [-1.0, 1.0] as [CGFloat] {
-                    let ex = c.x + sx * r * 0.38
-                    NSBezierPath(ovalIn: NSRect(x: ex - 1.5, y: c.y + r * 0.30 - 1.75, width: 3, height: 3.5)).fill()
-                    let brow = NSBezierPath()
-                    brow.lineWidth = 1.3
-                    brow.lineCapStyle = .round
-                    brow.move(to: NSPoint(x: c.x + sx * r * 0.62, y: c.y + r * 0.66))
-                    brow.line(to: NSPoint(x: c.x + sx * r * 0.18, y: c.y + r * 0.50))
-                    brow.stroke()
-                }
-                NSBezierPath(roundedRect: NSRect(x: c.x - r * 0.21, y: c.y - r * 0.44, width: r * 0.42, height: r * 0.22),
-                             xRadius: 0.6, yRadius: 0.6).fill()
+            let r: CGFloat = 7.7
+            let filled = kind == "rec"
+            NSColor.black.set()
+
+            let head = NSBezierPath(ovalIn: NSRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            if filled {
+                head.fill()
+                NSGraphicsContext.current?.compositingOperation = .clear   // rasgos recortados
+            } else {
+                let ring = NSBezierPath(ovalIn: NSRect(x: c.x - r + 0.7, y: c.y - r + 0.7,
+                                                       width: 2 * r - 1.4, height: 2 * r - 1.4))
+                ring.lineWidth = 1.4
+                ring.stroke()
             }
+
+            let dx = kind == "busy" ? look * 1.1 : 0
+            for sx in [-1.0, 1.0] as [CGFloat] {
+                // ojo
+                NSBezierPath(ovalIn: NSRect(x: c.x + sx * 2.6 - 1.0 + dx, y: c.y - 0.4, width: 2.0, height: 2.5)).fill()
+                // ceja de enfado: más baja hacia el centro
+                let brow = NSBezierPath()
+                brow.lineWidth = 1.35
+                brow.lineCapStyle = .round
+                brow.move(to: NSPoint(x: c.x + sx * 3.9, y: c.y + 3.4))
+                brow.line(to: NSPoint(x: c.x + sx * 1.15, y: c.y + 2.45))
+                brow.stroke()
+            }
+            // bigote de cepillo
+            let mw: CGFloat = filled ? 5.4 : 4.4, mh: CGFloat = filled ? 2.6 : 1.9
+            NSBezierPath(roundedRect: NSRect(x: c.x - mw / 2, y: c.y - 3.3 - mh / 2, width: mw, height: mh),
+                         xRadius: 0.7, yRadius: 0.7).fill()
             return true
         }
         img.isTemplate = true
+        img.accessibilityDescription = "Dictador"
         return img
     }
 }

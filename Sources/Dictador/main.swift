@@ -136,6 +136,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             view.cacheDisplay(in: view.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent(name + ".png"))
         }
+        // iconos de la barra de menús, a 8× sobre fondo claro y oscuro
+        let states: [(String, CGFloat)] = [("idle", 0), ("rec", 0), ("busy", -1), ("busy", 1)]
+        let scale: CGFloat = 8, cell: CGFloat = 26
+        if let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(cell * scale) * states.count,
+                                      pixelsHigh: Int(cell * scale) * 2, bitsPerSample: 8, samplesPerPixel: 4,
+                                      hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            for (row, dark) in [false, true].enumerated() {
+                let y = CGFloat(1 - row) * cell * scale
+                (dark ? NSColor(white: 0.13, alpha: 1) : NSColor(white: 0.93, alpha: 1)).setFill()
+                NSRect(x: 0, y: y, width: cell * scale * CGFloat(states.count), height: cell * scale).fill()
+                for (i, st) in states.enumerated() {
+                    let icon = MenuBarController.icon(st.0, look: st.1)
+                    let tinted = NSImage(size: icon.size, flipped: false) { r in
+                        icon.draw(in: r)
+                        (dark ? NSColor.white : NSColor.black).set()
+                        r.fill(using: .sourceAtop)
+                        return true
+                    }
+                    tinted.draw(in: NSRect(x: CGFloat(i) * cell * scale + 4 * scale, y: y + 4 * scale,
+                                           width: 18 * scale, height: 18 * scale))
+                }
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("menubar.png"))
+        }
         var tabs = SettingsTab.allCases
         func next() {
             guard let tab = tabs.first else {
@@ -226,11 +253,33 @@ func runCommandLine(_ args: [String]) async -> Int32 {
         }
         FileHandle.standardError.write(String(format: "\nModelo listo en %.1f s\n", Date().timeIntervalSince(t0)).data(using: .utf8)!)
         let audio = try AudioProcessor.loadAudioAsFloatArray(fromPath: args[i + 1])
-        let t1 = Date()
-        let text = try await t.transcribe(audio, language: value("--language"), prompt: value("--prompt"))
-        print(text)
-        FileHandle.standardError.write(String(format: "%.1f s de audio en %.2f s\n",
-            Double(audio.count) / 16_000, Date().timeIntervalSince(t1)).data(using: .utf8)!)
+        if args.contains("--simulate") {
+            // Simula que hablas en tiempo real y sueltas la tecla 0,3 s después de terminar.
+            let full = audio + [Float](repeating: 0, count: Int((Double(value("--release-delay") ?? "0.3") ?? 0.3) * 16_000))
+            let session = StreamingSession(transcriber: t, language: value("--language"), prompt: value("--prompt"))
+            let begin = Date()
+            await session.start(snapshot: {
+                let n = min(full.count, Int(Date().timeIntervalSince(begin) * 16_000))
+                return Array(full[0..<n])
+            })
+            try await Task.sleep(nanoseconds: UInt64(Double(full.count) / 16_000 * 1e9))
+            let t1 = Date()
+            let pieces = try await session.finish(full)
+            let latency = Date().timeIntervalSince(t1)
+            print(TextTools.join(pieces, vocabulary: ["Claude", "Claude Code"]))
+            let spec = await session.speculations, reused = await session.reusedSpeculation
+            FileHandle.standardError.write(String(format: "SIMULADO %.1f s de audio → %.2f s tras soltar (%d especulaciones, reutilizada: %@)\n",
+                Double(audio.count) / 16_000, latency, spec, reused ? "sí" : "no").data(using: .utf8)!)
+            return 0
+        }
+        let repeats = Int(value("--repeat") ?? "1") ?? 1
+        for _ in 0..<repeats {
+            let t1 = Date()
+            let text = try await t.transcribe(audio, language: value("--language"), prompt: value("--prompt"))
+            print(text)
+            FileHandle.standardError.write(String(format: "%.1f s de audio en %.2f s\n",
+                Double(audio.count) / 16_000, Date().timeIntervalSince(t1)).data(using: .utf8)!)
+        }
         return 0
     } catch {
         FileHandle.standardError.write("Error: \(error)\n".data(using: .utf8)!)

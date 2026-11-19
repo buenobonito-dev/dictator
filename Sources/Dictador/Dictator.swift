@@ -33,6 +33,7 @@ final class Dictator: ObservableObject {
     @Published var lastMessage: String?
 
     private var recMode: RecMode = .hold
+    private var session: StreamingSession?
     private var keyHeld = false
     private var ignoreRelease = false
     private var keyDownAt = Date.distantPast
@@ -155,6 +156,12 @@ final class Dictator: ObservableObject {
     func startRecording(_ mode: RecMode) {
         recMode = mode
         recording = true
+        let s = settings.value
+        let session = StreamingSession(transcriber: transcriber, language: s.language,
+                                       prompt: TextTools.prompt(initial: s.initialPrompt, vocabulary: s.vocabulary))
+        self.session = session
+        let recorder = recorder
+        Task { await session.start(snapshot: { recorder.snapshot() }) }
         recorder.start { [weak self] msg in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -170,6 +177,8 @@ final class Dictator: ObservableObject {
         guard recording else { return }
         recording = false
         recorder.stop()
+        if let session { Task { await session.cancel() } }
+        session = nil
         sound("Funk")
     }
 
@@ -177,25 +186,34 @@ final class Dictator: ObservableObject {
         guard recording else { return }
         recording = false
         let audio = recorder.stop()
+        let t0 = Date()
         sound("Pop")
         let app = NSWorkspace.shared.frontmostApplication?.localizedName
-        process(audio, app: app)
+        let session = self.session
+        self.session = nil
+        process(audio, app: app, session: session, releasedAt: t0)
     }
 
-    private func process(_ audio: [Float], app: String?) {
+    private func process(_ audio: [Float], app: String?, session: StreamingSession?, releasedAt t0: Date) {
         let seconds = Double(audio.count) / Recorder.sampleRate
-        guard seconds >= Self.minSeconds, audio.rms >= Self.silenceRMS else { return }
+        guard seconds >= Self.minSeconds, audio.rms >= Self.silenceRMS else {
+            if let session { Task { await session.cancel() } }
+            return
+        }
         busy = true
         let s = settings.value
         let prompt = TextTools.prompt(initial: s.initialPrompt, vocabulary: s.vocabulary)
-        let t0 = Date()
         Task {
             defer { busy = false }
             do {
-                var text = try await transcriber.transcribe(audio, language: s.language, prompt: prompt)
-                text = TextTools.applyReplacements(text, s.replacements)
-                guard !text.isEmpty, !TextTools.isHallucination(text),
-                      !TextTools.onlyVocabulary(text, vocabulary: s.vocabulary) else { return }
+                let pieces: [String]
+                if let session {
+                    pieces = try await session.finish(audio)
+                } else {
+                    pieces = [try await transcriber.transcribe(audio, language: s.language, prompt: prompt)]
+                }
+                let text = TextTools.clean(pieces, settings: s)
+                guard !text.isEmpty else { return }
                 let pasted = Paster.paste(text, restoreClipboard: s.restoreClipboard, pressEnter: s.autoEnter)
                 if !pasted {
                     sound("Glass")

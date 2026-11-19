@@ -89,6 +89,12 @@ final class Recorder: @unchecked Sendable {
         return out
     }
 
+    /// Copia de todo lo grabado hasta ahora (para transcribir mientras hablas).
+    func snapshot() -> [Float] {
+        lock.lock(); defer { lock.unlock() }
+        return samples
+    }
+
     private var isActive: Bool {
         lock.lock(); defer { lock.unlock() }
         return active
