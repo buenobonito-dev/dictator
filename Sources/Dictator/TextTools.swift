@@ -51,6 +51,17 @@ enum TextTools {
         for p in pieces {
             guard !out.isEmpty else { out = p; continue }
             var next = p
+            // El corte entre trozos cae a veces en mitad de una palabra y Whisper la oye en los
+            // dos («haciendo. haciendo.»): si el trozo nuevo empieza repitiendo la última palabra,
+            // se quita la repetición.
+            let lastWord = out.split(separator: " ").last.map { $0.filter { $0.isLetter || $0.isNumber } } ?? ""
+            let nextWords = next.split(separator: " ", maxSplits: 1)
+            if let head = nextWords.first, nextWords.count == 2, lastWord.count > 1,
+               head.filter({ $0.isLetter || $0.isNumber }).lowercased() == lastWord.lowercased() {
+                if out.last.map({ ".?!…:;,".contains($0) }) == true { out.removeLast() }
+                if let tailPunct = head.last, ".?!…:;,".contains(tailPunct) { out += String(tailPunct) }
+                next = String(nextWords[1])
+            }
             let ended = out.last.map { ".?!…:;\"»)".contains($0) } ?? true
             let firstWord = String(next.prefix { $0.isLetter || $0.isNumber })
             let keep = firstWord.count > 1 && firstWord == firstWord.uppercased()   // sigla

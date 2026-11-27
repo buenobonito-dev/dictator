@@ -13,7 +13,7 @@ import Foundation
 actor StreamingSession {
     static let sampleRate = 16_000
     static let tick: UInt64 = 100_000_000          // cada cuánto mira el audio (ns)
-    static let pauseSamples = 3_200                // 0,2 s de silencio = pausa
+    static let pauseSamples = 4_800                // 0,3 s de silencio = pausa
     static let commitSamples = 5 * sampleRate      // consolidar trozos de más de 5 s
 
     private let transcriber: Transcriber
@@ -61,12 +61,12 @@ actor StreamingSession {
         let n = audio.count
         let start = committedEnd
         guard n > start else { return pieces }
-        let level = Self.speechLevel(audio[start..<n])
+        let threshold = Self.silenceThreshold(audio[start..<n])
 
-        if let spec = speculation, Self.isSilent(audio[min(spec.end, n)..<n], level: level) {
+        if let spec = speculation, Self.isSilent(audio[min(spec.end, n)..<n], threshold: threshold) {
             pieces.append(spec.text)               // nada nuevo desde la última pausa: ya estaba hecho
             reusedSpeculation = true
-        } else if n - start >= Self.sampleRate / 4, !Self.isSilent(audio[start..<n], level: level) {
+        } else if n - start >= Self.sampleRate / 4, !Self.isSilent(audio[start..<n], threshold: threshold) {
             pieces.append(try await transcriber.transcribe(Array(audio[start..<n]), language: language, prompt: prompt, translate: translate))
         }
         return pieces
@@ -80,10 +80,10 @@ actor StreamingSession {
         let lastEnd = max(start, speculation?.end ?? start)
         guard n - start >= Self.sampleRate, n - lastEnd >= Self.sampleRate / 2,
               n - Self.pauseSamples > lastEnd else { return }
-        let level = Self.speechLevel(audio[start..<n])
+        let threshold = Self.silenceThreshold(audio[start..<n])
         // ¿pausa ahora, y has dicho algo nuevo desde la última vez?
-        guard Self.isSilent(audio[(n - Self.pauseSamples)..<n], level: level),
-              !Self.isSilent(audio[lastEnd..<(n - Self.pauseSamples)], level: level) else { return }
+        guard Self.isSilent(audio[(n - Self.pauseSamples)..<n], threshold: threshold),
+              !Self.isSilent(audio[lastEnd..<(n - Self.pauseSamples)], threshold: threshold) else { return }
 
         let segment = Array(audio[start..<n])
         let (transcriber, language, prompt, translate) = (self.transcriber, self.language, self.prompt, self.translate)
@@ -107,10 +107,35 @@ actor StreamingSession {
         return (sum / Float(a.count)).squareRoot()
     }
 
-    /// Nivel típico de voz del tramo (para decidir qué es silencio en este micrófono).
-    static func speechLevel(_ a: ArraySlice<Float>) -> Float { rms(a) }
+    /// Umbral de silencio adaptado a este micrófono y este dictado: a un cuarto del camino
+    /// entre el ruido de fondo (percentil 10) y la voz (percentil 90), medidos en ventanas de 0,1 s.
+    /// Un umbral fijo no sirve: hay micros donde la voz queda por debajo del ruido de otros.
+    static func silenceThreshold(_ a: ArraySlice<Float>) -> Float {
+        let w = sampleRate / 10
+        var levels: [Float] = []
+        var i = a.startIndex
+        while i + w <= a.endIndex {
+            levels.append(rms(a[i..<(i + w)]))
+            i += w
+        }
+        guard levels.count >= 3 else { return 0.001 }
+        levels.sort()
+        let noise = levels[levels.count / 10]
+        let voice = levels[levels.count * 9 / 10]
+        return max(0.0008, noise + 0.25 * (voice - noise))
+    }
 
-    static func isSilent(_ a: ArraySlice<Float>, level: Float) -> Bool {
-        a.count < sampleRate / 5 || rms(a) < max(0.005, 0.15 * level)
+    /// Silencio = ninguna ventana de 0,1 s supera el umbral. (Con la media, unos segundos de voz
+    /// seguidos de silencio podían pasar por silencio y se perdía el final del dictado.)
+    static func isSilent(_ a: ArraySlice<Float>, threshold: Float) -> Bool {
+        if a.count < sampleRate / 5 { return true }
+        let w = sampleRate / 10
+        var i = a.startIndex
+        while i + w <= a.endIndex {
+            if rms(a[i..<(i + w)]) >= threshold { return false }
+            i += w
+        }
+        if a.endIndex - i >= w / 2, rms(a[i..<a.endIndex]) >= threshold { return false }
+        return true
     }
 }
