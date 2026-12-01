@@ -153,7 +153,7 @@ La sección **Permisos** de la app comprueba cada uno y abre su panel en *Ajuste
 Basta con las *Command Line Tools* de Xcode (`xcode-select --install`); no hace falta Xcode completo.
 
 ```bash
-git clone https://github.com/TU_USUARIO/dictator.git
+git clone https://github.com/buenobonito-dev/dictator.git
 cd dictator
 ./scripts/build-app.sh        # crea build/Dictator.app
 ./scripts/make-dmg.sh         # opcional: crea build/Dictator-<versión>.dmg

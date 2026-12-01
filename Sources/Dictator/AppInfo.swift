@@ -5,7 +5,7 @@ enum AppInfo {
     static let name = "Dictator"
 
     /// Repositorio del proyecto (cámbialo por el tuyo al publicar).
-    static let repositoryURL = URL(string: "https://github.com/TU_USUARIO/dictator")!
+    static let repositoryURL = URL(string: "https://github.com/buenobonito-dev/dictator")!
 
     /// Página de donaciones «Invítame a un café».
     /// TODO: pon aquí tu enlace (Ko-fi, Buy Me a Coffee, GitHub Sponsors…).
