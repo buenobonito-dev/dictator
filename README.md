@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/icon.png" width="128" alt="Dictator icon: an angry face with a toothbrush moustache">
+  <img src="docs/img/icon.png" width="128" alt="Dictator icon: a grumpy cartoon face with a moustache">
 </p>
 
 <h1 align="center">Dictator</h1>
@@ -24,7 +24,7 @@
 
 **Dictator** — the grumpy little tyrant who takes your dictation — is a free, open-source, fully local voice dictation app for macOS, in the spirit of *Superwhisper*. Hold a key, speak, release: Whisper transcribes your voice **on your Mac** and pastes the text wherever your cursor is.
 
-While you record, a small grumpy face with a toothbrush moustache floats at the bottom of the screen. **The moustache grows with your voice** — and if you keep talking for a long time, it turns red, starts sweating and eventually steams from the ears.
+While you record, a small grumpy face with a moustache floats at the bottom of the screen. **The moustache grows with your voice** — and if you keep talking for a long time, it turns red, starts sweating and eventually steams from the ears.
 
 ### Features
 
@@ -75,6 +75,10 @@ Xcode Command Line Tools are enough:
 ```
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`); Developer ID signing and notarization are optional and enabled through repository secrets.
+
+### A note on the name
+
+*Dictator* is a pun: it's the app you **dictate** to. Its mascot is a caricature of the pompous, short-tempered tyrant — the kind of figure comedians have been mocking since Chaplin's *The Great Dictator* — who gets angrier the longer you talk. It is a joke **at the expense of** dictators, not a tribute to any of them. It doesn't represent any real person, and this project rejects every form of authoritarianism, hatred and discrimination. If the character offends you, that was never the intention; please open an issue and tell us.
 
 ### Support the project
 
@@ -194,6 +198,10 @@ Sources/Dictator/
 ### Contribuir
 
 Se agradecen *issues* y *pull requests*. Si algo no funciona, abre un issue con tu versión de macOS, tu modelo de Mac y lo que ves en *Consola.app* filtrando por «Dictator».
+
+### Sobre el nombre
+
+*Dictator* es un juego de palabras: es la app a la que le **dictas**. Su mascota es una caricatura del tirano pomposo y gruñón —el tipo de personaje del que el humor se ríe desde *El gran dictador* de Chaplin— que se enfada más cuanto más hablas. Es una broma **a costa de** los dictadores, no un homenaje a ninguno. No representa a ninguna persona real, y este proyecto rechaza cualquier forma de autoritarismo, odio o discriminación. Si el personaje te ofende, nunca fue esa la intención: abre un *issue* y cuéntanoslo.
 
 <a id="donaciones"></a>
 ### ☕ Invítame a un café
